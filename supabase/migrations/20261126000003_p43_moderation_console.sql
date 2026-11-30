@@ -75,7 +75,8 @@
 --   funcs:    staff_role, is_staff, is_suspended, is_blocked,
 --             moderation_actions_append_only (trigger fn),
 --             staff_roles_last_admin_guard (trigger fn),
---             guard_content_visibility (trigger fn), submit_report,
+--             guard_content_visibility (trigger fn),
+--             reset_content_moderation_on_insert (trigger fn), submit_report,
 --             my_staff_identity, moderation_queue, moderation_case,
 --             moderation_decide, moderation_audit, my_report_receipts,
 --             block_user, unblock_user, my_blocks
@@ -503,6 +504,35 @@ begin
 end;
 $function$;
 
+-- New content is always born visible and unmoderated, even if the client sends
+-- `visibility`/`moderated_*` keys: a member can neither pre-hide their own row
+-- (for example to dodge a report) nor attribute a fake moderation decision to a
+-- staff id. Staff act only through moderation_decide on an existing row.
+create or replace function public.reset_content_moderation_on_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  new.visibility := 'visible';
+  new.moderated_at := null;
+  new.moderated_by := null;
+  return new;
+end;
+$function$;
+
+drop trigger if exists posts_moderation_reset_insert on public.posts;
+create trigger posts_moderation_reset_insert
+  before insert on public.posts
+  for each row execute function public.reset_content_moderation_on_insert();
+
+drop trigger if exists post_comments_moderation_reset_insert
+  on public.post_comments;
+create trigger post_comments_moderation_reset_insert
+  before insert on public.post_comments
+  for each row execute function public.reset_content_moderation_on_insert();
+
 drop trigger if exists posts_visibility_guard on public.posts;
 create trigger posts_visibility_guard
   before update on public.posts
@@ -656,6 +686,7 @@ grant execute on function public.is_blocked(uuid, uuid) to anon, authenticated;
 revoke all on function public.moderation_actions_append_only() from public;
 revoke all on function public.staff_roles_last_admin_guard() from public;
 revoke all on function public.guard_content_visibility() from public;
+revoke all on function public.reset_content_moderation_on_insert() from public;
 
 -- ---------------------------------------------------------------------------
 -- 7. Read surfaces: visible content only, blocked readers excluded
@@ -1880,6 +1911,10 @@ commit;
 --   drop trigger if exists posts_visibility_guard on public.posts;
 --   drop trigger if exists post_comments_visibility_guard
 --     on public.post_comments;
+--   drop trigger if exists post_comments_moderation_reset_insert
+--     on public.post_comments;
+--   drop trigger if exists posts_moderation_reset_insert on public.posts;
+--   drop function if exists public.reset_content_moderation_on_insert();
 --   drop function if exists public.guard_content_visibility();
 --   alter table public.posts
 --     drop constraint if exists posts_visibility_chk,

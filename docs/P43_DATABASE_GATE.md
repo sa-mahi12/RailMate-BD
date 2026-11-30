@@ -52,13 +52,19 @@ the P42 policies (`using (true)` for reads) and the P42 views.
 `position` defaults to `0` and is then mirrored from `display_order` by the
 guard, so **existing attachment order is unchanged**.
 
-### Functions (19)
+### Functions (20)
 
 Guard/helper: `reset_post_edited_at_on_insert`, `stamp_post_edited_at`,
 `sync_post_attachment_position`, `touch_post_media_cleanup`,
 `enforce_one_level_reply`, `stamp_comment_edited_at`,
 `staff_roles_last_admin_guard`, `moderation_actions_append_only`,
-`guard_content_visibility`, `is_suspended`, `is_blocked`.
+`guard_content_visibility`, `reset_content_moderation_on_insert`, `is_suspended`,
+`is_blocked`.
+
+New content is forced to `visibility = 'visible'` and `moderated_at`/`moderated_by`
+null on insert, so a member cannot pre-hide their own row or forge a staff
+attribution; later changes to those three columns are staff-only
+(`VISIBILITY_STAFF_ONLY`).
 
 RPC surface: `reorder_post_attachments`, `staff_role`, `is_staff`,
 `submit_report`, `my_staff_identity`, `moderation_queue`, `moderation_case`,
