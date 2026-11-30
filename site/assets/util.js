@@ -145,7 +145,10 @@ export function absoluteSignedUrl(supabaseUrl, signedPath) {
   const path = String(signedPath ?? '').trim();
   if (!base || !path) return null;
   if (/^https?:\/\//i.test(path)) return path;
-  return `${base}${path.startsWith('/') ? '' : '/'}${path}`;
+  // Storage answers with a path relative to `<project>/storage/v1`
+  // (`/object/sign/...`), which is the same URL the app's storage client builds.
+  const root = /^\/?storage\/v1\//.test(path) ? base : `${base}/storage/v1`;
+  return `${root}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
 /**

@@ -83,11 +83,15 @@ test('permalinks encode the id and never double slashes', () => {
 test('absoluteSignedUrl joins the signed path to the project URL', () => {
   assert.equal(
     absoluteSignedUrl('https://x.supabase.co/', '/object/sign/post-media/uid/a.jpg?token=t'),
-    'https://x.supabase.co/object/sign/post-media/uid/a.jpg?token=t',
+    'https://x.supabase.co/storage/v1/object/sign/post-media/uid/a.jpg?token=t',
   );
   assert.equal(
     absoluteSignedUrl('https://x.supabase.co', 'object/sign/post-media/uid/a.jpg?token=t'),
-    'https://x.supabase.co/object/sign/post-media/uid/a.jpg?token=t',
+    'https://x.supabase.co/storage/v1/object/sign/post-media/uid/a.jpg?token=t',
+  );
+  assert.equal(
+    absoluteSignedUrl('https://x.supabase.co', '/storage/v1/object/sign/post-media/uid/a.jpg'),
+    'https://x.supabase.co/storage/v1/object/sign/post-media/uid/a.jpg',
   );
   assert.equal(
     absoluteSignedUrl('https://x.supabase.co', 'https://cdn.test/a.jpg?token=t'),
