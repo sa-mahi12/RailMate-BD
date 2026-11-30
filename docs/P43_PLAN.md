@@ -88,10 +88,10 @@ checks to run afterwards.
 | Official timetable data + manifest | DONE (130 rows, both PDFs hashed, coverage gaps recorded) |
 | Official timetable app mode | DONE (models, caching repository, query, list/detail/station screens, home entry) |
 | Official timetable public page | DONE (`site/timetable.html` + pure filter module, 10 node tests) |
-| Post edit/delete/My Posts | in progress |
-| Comment replies/edit/delete/report | in progress |
-| Moderation console, roles, blocks, receipts | in progress |
-| Draft migrations | in progress (not applied) |
+| Post edit/delete/My Posts | DONE (`f667516`) |
+| Comment replies/edit/delete/report | DONE (`f667516`, author names `aa7ca6c`) |
+| Moderation console, roles, blocks, receipts | DONE (`f667516`) |
+| Draft migrations | READY_FOR_REVIEW, not applied (`docs/P43_DATABASE_GATE.md`) |
 | UI polish pass with before/after screenshots | pending |
 | Full CI + release candidate | pending |
 | Owner database gate | **blocked on owner approval** |
@@ -103,6 +103,9 @@ checks to run afterwards.
 - `flutter test test/timetable test/home` — 60 tests pass (21 new).
 - `npm test` in `site/` — 20 tests pass (10 new).
 - `npm run build:css` — Sass compiles.
+- `dart analyze lib test` — clean; `dart format lib test` — 0 changed.
+- `flutter test` — 867 tests pass (fakes only; no device or hosted run).
+- Deployed site verified in Chrome: 6 real posts render, timetable link present.
 
 No hosted Supabase call was made by any P43 code; the timetable reads only the
 bundled asset and the public JSON.

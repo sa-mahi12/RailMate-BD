@@ -32,6 +32,7 @@ Honesty rules encoded in the code:
 
 | Capability | Behaviour | Evidence |
 | --- | --- | --- |
+| Author names | Comments carry only `user_id`; the repository attaches the same `public_profile_cards` row the post cards use, so a comment reads the author's display name/handle (or `@username`, else `Traveller`) | `comment_thread_p43_test.dart` (‘author cards’ group) |
 | Replies | One level only; a reply renders indented with "replying to …" | `test/board/comment_thread_p43_test.dart` |
 | Reply-to-reply | Refused in the UI and by a database trigger | `comment_thread_p43_test.dart`, migration 1 |
 | Edit own comment | Inline editor, `Edited` marker from the server timestamp | `comment_thread_p43_test.dart` |
@@ -95,7 +96,7 @@ solved.
 | --- | --- |
 | `dart analyze lib` | no issues |
 | `dart format lib test` | 274 files, 0 changed |
-| `flutter test` (whole suite) | **865 tests pass** |
+| `flutter test` (whole suite) | **867 tests pass** |
 
 Test files added in this phase: `test/board/post_edit_test.dart`,
 `post_delete_cleanup_test.dart`, `my_posts_test.dart`,
