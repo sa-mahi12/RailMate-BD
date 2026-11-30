@@ -1274,7 +1274,11 @@ begin
       'created_at', v_case.created_at,
       'updated_at', v_case.updated_at,
       'last_report_at', v_case.last_report_at,
-      'report_count', jsonb_array_length(v_reports),
+      -- The real total, not the bounded evidence page below it (v_reports is
+      -- capped at 50 for the reader).
+      'report_count', (
+        select count(*) from public.moderation_reports r where r.case_id = v_case.id
+      ),
       'reasons', (
         select coalesce(jsonb_agg(d.reason order by d.reason), '[]'::jsonb)
         from (
