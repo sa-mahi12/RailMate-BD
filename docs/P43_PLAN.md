@@ -93,7 +93,7 @@ checks to run afterwards.
 | Moderation console, roles, blocks, receipts | DONE (`f667516`) |
 | Draft migrations | READY_FOR_REVIEW, not applied (`docs/P43_DATABASE_GATE.md`) |
 | UI polish pass with before/after screenshots | pending |
-| Full CI + release candidate | pending |
+| Full CI + release candidate | CI green; release blocked on the DB gate |
 | Owner database gate | **blocked on owner approval** |
 | New Android release | **not started; `v1.0.0+29` preserved and no release without owner approval** |
 

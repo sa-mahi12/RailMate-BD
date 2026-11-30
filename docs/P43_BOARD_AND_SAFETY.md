@@ -3,10 +3,14 @@
 Companion to `docs/P43_PLAN.md` (scope + timetable) and
 `docs/P43_DATABASE_GATE.md` (the migration packet awaiting owner approval).
 
-Everything below is covered by **widget/unit tests with injected fakes**. No
-device, emulator or hosted-database run backs this phase, and the three
-migrations are **not applied**. Claims are limited to what the tests actually
-exercise.
+Everything below is covered by **widget/unit tests with injected fakes**. The
+only device evidence is a launch: the debug APK was built, installed and started
+on an API 36 emulator and rendered the first-run onboarding and the
+Log In / Create Account gate without crashing. The signed-in surfaces (board,
+editor, My posts, moderation console, block/unblock) were **not** exercised on
+device, because doing so needs a hosted account and creating one is an auth
+write while the database freeze is in force. The three migrations are **not
+applied**. Claims are limited to what the tests actually exercise.
 
 ## 1. Posts
 
@@ -85,8 +89,8 @@ solved.
 | --- | --- |
 | Apply migrations 1–3 to hosted Supabase | **blocked on owner approval** (`docs/P43_DATABASE_GATE.md`) |
 | Seed the first `ADMIN` row | owner, after apply |
-| Device/emulator run of edit, My posts, console, block/unblock | not possible here (no device attached) |
-| Public site "Edited" marker | follow-up; the site already shows the edited body |
+| Device/emulator run of edit, My posts, console, block/unblock | not done: launch-only evidence (onboarding + sign-in gate); reaching these needs a hosted test account, i.e. an auth write under the freeze |
+| Public site "Edited" marker | DONE (`2fac961`) - a card shows "&middot; Edited" only when the row carries `edited_at` |
 | UI polish pass with before/after captures | pending |
 | New Android release | not started; `v1.0.0+29` preserved |
 
@@ -97,6 +101,9 @@ solved.
 | `dart analyze lib` | no issues |
 | `dart format lib test` | 274 files, 0 changed |
 | `flutter test` (whole suite) | **867 tests pass** |
+| `flutter build apk --debug` | builds with `--dart-define` URL + anon key only |
+| Emulator launch (API 36) | installs, starts, onboarding + sign-in gate render; no crash |
+| GitHub "Flutter CI - main only" | green on `2fac961`, `aa7ca6c`, `5312787`, `66f1644` |
 
 Test files added in this phase: `test/board/post_edit_test.dart`,
 `post_delete_cleanup_test.dart`, `my_posts_test.dart`,
