@@ -1,0 +1,102 @@
+# P43 board, comments and moderation — what shipped
+
+Companion to `docs/P43_PLAN.md` (scope + timetable) and
+`docs/P43_DATABASE_GATE.md` (the migration packet awaiting owner approval).
+
+Everything below is covered by **widget/unit tests with injected fakes**. No
+device, emulator or hosted-database run backs this phase, and the three
+migrations are **not applied**. Claims are limited to what the tests actually
+exercise.
+
+## 1. Posts
+
+| Capability | Behaviour | Evidence |
+| --- | --- | --- |
+| Edit own post | Reuses the composer pre-filled with body and attachments; the header reads "Edit post" / "Save changes" | `test/board/post_edit_test.dart` |
+| Edited marker | `Edited` shown beside the timestamp once the server has stamped `edited_at` | `post_edit_test.dart`, `post_card` |
+| Edit own attachments | Add/remove/reorder inside the editor; removing a published attachment asks for confirmation | `post_edit_test.dart` |
+| Delete own post | Queue a cleanup row → delete the post row → delete its objects/attachment rows | `test/board/post_delete_cleanup_test.dart` |
+| Retryable media cleanup | A failed Storage delete stays `pending` and is retried on next launch and from My posts; the UI says "Media cleanup pending…" until it is confirmed | `post_delete_cleanup_test.dart`, `test/board/my_posts_test.dart` |
+| My posts | List own posts, open, edit, copy link, delete, see the pending banner | `my_posts_test.dart` |
+
+Honesty rules encoded in the code:
+
+- `edited_at` is **never** sent by the client; a server trigger stamps it only
+  when `body` or `image_path` changed. An attachment-only edit does not move it.
+- The delete order is queue-row-first, so a failed cleanup enqueue never deletes
+  a post. If the post delete fails, the post and its media stay.
+- Nothing is claimed deleted until both the Storage call and the row update
+  succeed.
+
+## 2. Comments
+
+| Capability | Behaviour | Evidence |
+| --- | --- | --- |
+| Replies | One level only; a reply renders indented with "replying to …" | `test/board/comment_thread_p43_test.dart` |
+| Reply-to-reply | Refused in the UI and by a database trigger | `comment_thread_p43_test.dart`, migration 1 |
+| Edit own comment | Inline editor, `Edited` marker from the server timestamp | `comment_thread_p43_test.dart` |
+| Delete own comment | Confirmation states how many replies go with it; realtime removal | `comment_thread_p43_test.dart`, `comment_section_realtime_test.dart` |
+| Report a comment | Same sheet as posts/profiles, filed into the unified queue | `test/moderation/moderation_report_dialog_test.dart` |
+| Pagination | Parents paged (50 per page) with replies attached; "Load more" stops at the end | `comment_thread_p43_test.dart` |
+
+A reply is rejected by the trigger when the parent is missing, belongs to a
+different post, or is itself a reply — the client check is not the authority.
+
+## 3. Moderation and safety
+
+| Surface | Behaviour | Evidence |
+| --- | --- | --- |
+| Staff gate | Neutral "not available" card for everyone without a capability; nothing about the queue leaks | `test/moderation/moderation_gate_test.dart` |
+| Queue | RPC-only list, filterable by target type, state and reason, keyset paged | `moderation_queue_test.dart` |
+| Case | One case with its reports, target snapshot (body truncated), history | `moderation_case_test.dart` |
+| Decisions | `dismiss`, `hide`, `restore`, `remove`, `warn`, `suspend` — each re-checks a capability on the server | `moderation_case_test.dart`, migration 3 |
+| Audit | Append-only; `revoke update, delete` **and** a trigger that raises `MODERATION_AUDIT_IMMUTABLE` | `moderation_audit_test.dart`, migration 3 |
+| Blocks | One-way block/unblock; hides each party from the other in reads; the blocked party is never told | `moderation_blocks_test.dart` |
+| My reports | Reporter sees their own receipts and status, never other reporters | `moderation_receipts_test.dart` |
+| Report sheet | Post, comment and profile targets; the queue notice says pre-P43 reports are not in the receipt list yet | `moderation_report_dialog_test.dart` |
+
+Deliberate limits:
+
+- **No permanent ban.** A suspension must expire within 30 days; the console
+  issues 7 days.
+- **No role-management UI.** The first `ADMIN` row is seeded once by the owner
+  (see the gate doc). Without it every account, including the owner, sees the
+  neutral gate.
+- **No silent hiding.** A report alone changes nothing; only a staff decision
+  with `content_hide`/`content_remove` moves `visibility`.
+- **No person-level score.** Reporting and moderation never produce a public
+  reputation, star rating or ranking.
+- Historic P42 reports are not backfilled into the unified queue. The backfill is
+  a commented, inert block in migration 3 and the UI states the gap.
+
+## 4. Known security limitation: Storage URLs
+
+Hiding a post removes it from **API and view reads**, not from the bucket. Any
+reader who already has a `post-media` object URL can still load that object,
+because the bucket's read policy is unchanged in P43. Closing this needs a
+separate Storage decision (signed URLs with short expiry, or a policy that
+checks post visibility). It is recorded here rather than quietly claimed as
+solved.
+
+## 5. What is still open
+
+| Item | State |
+| --- | --- |
+| Apply migrations 1–3 to hosted Supabase | **blocked on owner approval** (`docs/P43_DATABASE_GATE.md`) |
+| Seed the first `ADMIN` row | owner, after apply |
+| Device/emulator run of edit, My posts, console, block/unblock | not possible here (no device attached) |
+| Public site "Edited" marker | follow-up; the site already shows the edited body |
+| UI polish pass with before/after captures | pending |
+| New Android release | not started; `v1.0.0+29` preserved |
+
+## 6. Verification actually run
+
+| Command | Result |
+| --- | --- |
+| `dart analyze lib` | no issues |
+| `dart format lib test` | 274 files, 0 changed |
+| `flutter test` (whole suite) | **865 tests pass** |
+
+Test files added in this phase: `test/board/post_edit_test.dart`,
+`post_delete_cleanup_test.dart`, `my_posts_test.dart`,
+`comment_thread_p43_test.dart`, and 12 files under `test/moderation/`.

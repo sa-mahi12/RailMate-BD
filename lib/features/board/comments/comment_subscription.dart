@@ -4,20 +4,30 @@ import 'comment.dart';
 
 /// Kind of a realtime comment event on one post's channel.
 enum CommentEventKind {
-  /// A row was inserted (or updated and re-broadcast as insert).
+  /// A row was inserted.
   insert,
 
-  /// A row was deleted.
+  /// A row was updated in place (P43: an author edited the body).
+  update,
+
+  /// A row was deleted (P43: deleting a parent also cascades its replies).
   delete,
 }
 
-/// One realtime event for a post's comment channel (packet B08, R-02).
+/// One realtime event for a post's comment channel (packet B08/P43, R-02).
 ///
 /// [eventId] is the dedupe/reconnect token (the transport's event id; the
 /// composition root maps Supabase Realtime commit timestamps / WAL ids into
 /// this field). It must be non-empty — empty ids are dropped without
-/// invoking the sink. For [CommentEventKind.insert], [comment] carries the
-/// row; for delete, [commentId] carries the removed row id.
+/// invoking the sink. For [CommentEventKind.insert] and
+/// [CommentEventKind.update], [comment] carries the row; for delete,
+/// [commentId] carries the removed row id.
+///
+/// A Postgres `UPDATE` payload carries the full new row (including
+/// `parent_comment_id` and `edited_at`), so an edit can replace a loaded row
+/// without re-querying. Deletes carry only the primary key unless the table's
+/// replica identity is `full`, so the sink must not rely on the deleted row's
+/// post id.
 class CommentRealtimeEvent {
   final String eventId;
   final CommentEventKind kind;
@@ -31,9 +41,10 @@ class CommentRealtimeEvent {
     this.commentId,
   });
 
-  /// Affected row id: `comment.id` for inserts, [commentId] for deletes.
+  /// Affected row id: `comment.id` for inserts/updates, [commentId] for
+  /// deletes.
   String? get rowId =>
-      kind == CommentEventKind.insert ? comment?.id : commentId;
+      kind == CommentEventKind.delete ? commentId : comment?.id;
 }
 
 /// Realtime subscription abstraction for one post's comments.
@@ -42,7 +53,8 @@ class CommentRealtimeEvent {
 /// `Stream<CommentRealtimeEvent>` (e.g. mapped from a Supabase Realtime
 /// channel on `public.post_comments:post_id=eq.<id>`), plus the sink that
 /// applies events (usually [CommentThread.applyRealtimeInsert] /
-/// [applyRealtimeDelete]). This class owns lifecycle only:
+/// [CommentThread.applyRealtimeUpdate] / [CommentThread.applyRealtimeDelete]).
+/// This class owns lifecycle only:
 ///
 /// - [subscribe] attaches to [stream] and forwards each event once to
 ///   [onEvent]; repeat deliveries with an already-seen [eventId] are dropped.

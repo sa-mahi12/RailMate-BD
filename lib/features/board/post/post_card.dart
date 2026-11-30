@@ -45,6 +45,11 @@ class BoardPostCard extends StatelessWidget {
   final FetchComments? fetchComments;
   final AddCommentRow? addComment;
   final DeleteCommentRow? deleteComment;
+
+  /// P43 comment seams: one-level replies, own-row edits and reporting.
+  final AddCommentReplyRow? addReply;
+  final UpdateCommentRow? updateComment;
+  final Future<void> Function(String commentId)? onReportComment;
   final Stream<CommentRealtimeEvent>? commentEvents;
   final Stream<ReactionRealtimeEvent>? reactionEvents;
   final Stream<RatingRealtimeEvent>? ratingEvents;
@@ -80,6 +85,9 @@ class BoardPostCard extends StatelessWidget {
     this.fetchComments,
     this.addComment,
     this.deleteComment,
+    this.addReply,
+    this.updateComment,
+    this.onReportComment,
     this.commentEvents,
     this.reactionEvents,
     this.ratingEvents,
@@ -169,6 +177,9 @@ class BoardPostCard extends StatelessWidget {
               fetchComments: fetchComments!,
               addComment: addComment!,
               deleteComment: deleteComment!,
+              addReply: addReply,
+              updateComment: updateComment,
+              onReport: onReportComment,
               realtime: commentEvents,
             ),
           ],
@@ -180,6 +191,22 @@ class BoardPostCard extends StatelessWidget {
           Row(
             children: <Widget>[
               const Spacer(),
+              if (post.isEdited) ...<Widget>[
+                const Text(
+                  Post.editedLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF0E5A66),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Text(
+                  '·',
+                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+                const SizedBox(width: 6),
+              ],
               Text(
                 formatRelativeTime(post.createdAt),
                 style: const TextStyle(fontSize: 11, color: Colors.grey),

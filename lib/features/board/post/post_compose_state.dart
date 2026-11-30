@@ -4,7 +4,10 @@ import '../media/board_attachment_picker.dart';
 import '../media/post_attachment.dart';
 import '../media/post_media.dart';
 import 'compose_attachment.dart';
+import 'edit_attachment.dart';
 import 'post.dart';
+import 'post_delete.dart';
+import 'post_media_cleanup.dart';
 
 /// Injected post-row insert: creates a text-only `public.posts` row and
 /// returns the stored [Post]. Production wiring calls hosted Supabase
@@ -45,6 +48,36 @@ typedef UploadAttachmentBytes = Future<void> Function(
 typedef InsertAttachmentRow = Future<PostAttachment> Function(
   PostAttachment row,
 );
+
+/// P43 injected post-body update for an author edit.
+///
+/// Production wiring updates `public.posts` by id and selects the stored row;
+/// RLS (`posts_edit_own`) rejects every other author. The returned row carries
+/// the server-stamped `edited_at` — the client never sends it.
+typedef UpdatePostRow = Future<Post> Function({
+  required String postId,
+  required String body,
+});
+
+/// P43 injected attachment-row insert with an explicit `position`.
+///
+/// The edit composer owns the order, so every new row is inserted at its final
+/// slot index. Production wiring inserts `{...row.toInsertMap(), 'position':
+/// position}` and selects the stored row.
+typedef InsertPositionedAttachmentRow = Future<PostAttachment> Function({
+  required PostAttachment row,
+  required int position,
+});
+
+/// P43 injected reorder call (`reorder_post_attachments` RPC).
+///
+/// The RPC checks `auth.uid()` against the post author and that every id
+/// belongs to that post, then writes `position` (and the legacy
+/// `display_order`) from the array index.
+typedef ReorderAttachments = Future<void> Function({
+  required String postId,
+  required List<String> attachmentIds,
+});
 
 /// Compose state for one board post (packet A07, R-13).
 ///
@@ -90,7 +123,52 @@ class PostComposeState extends ChangeNotifier {
 
   int _attachmentSeq = 0;
 
+  /// P43: the published post being edited, or null in create mode.
+  ///
+  /// Set only by [PostComposeState.editing]; create mode is untouched.
+  Post? editingPost;
+
+  /// P43 ordered edit slots (published rows + new picks). Empty in create
+  /// mode; the create flow keeps using [attachments].
+  final List<EditAttachmentSlot> editSlots = <EditAttachmentSlot>[];
+
+  /// Published attachments removed during this edit session. Their rows are
+  /// deleted on save; the objects are deleted best-effort (and queued for a
+  /// retry when the cleanup seams are provided).
+  final List<PostAttachment> removedEditAttachments = <PostAttachment>[];
+
+  /// True while [saveEdit] is running.
+  bool savingEdit = false;
+
+  /// True after the server accepted this edit.
+  bool editSaved = false;
+
+  /// Honest edit failure, already mapped for the UI.
+  String? editError;
+
+  /// Non-fatal edit note (e.g. the body saved but the reorder call failed).
+  String? editWarning;
+
+  /// Objects removed in this session that are still awaiting a confirmed
+  /// bucket delete. The UI says "media cleanup pending" while non-zero.
+  int pendingEditMediaCleanup = 0;
+
+  int _editSeq = 0;
+
   PostComposeState() {
+    media.addListener(notifyListeners);
+  }
+
+  /// P43 edit-mode composer, prefilled from one published [post].
+  ///
+  /// The body and the already-stored attachments (sorted by the model) land
+  /// in the same composer widgets the create flow uses; new picks append to
+  /// [editSlots], so one screen serves both flows.
+  PostComposeState.editing(Post post) : editingPost = post {
+    _body = post.body;
+    for (final PostAttachment row in post.attachments) {
+      editSlots.add(EditAttachmentSlot.published(row));
+    }
     media.addListener(notifyListeners);
   }
 
@@ -100,6 +178,9 @@ class PostComposeState extends ChangeNotifier {
     media.dispose();
     super.dispose();
   }
+
+  /// True when this composer edits an existing post.
+  bool get isEditing => editingPost != null;
 
   /// Current body text.
   String get body => _body;
@@ -199,6 +280,296 @@ class PostComposeState extends ChangeNotifier {
     final ComposeAttachment item = attachments.removeAt(from);
     attachments.insert(to, item);
     notifyListeners();
+  }
+
+  // ------------------------------------------------------------------
+  // P43 edit mode
+  // ------------------------------------------------------------------
+
+  /// Adds one picked file to the edit session. Validates before uploading;
+  /// returns an honest error message or null on success.
+  String? addEditPickedAttachment(PickedBoardFile file) {
+    if (editSlots.length >= postAttachmentMaxPerPost) {
+      return 'You can attach up to $postAttachmentMaxPerPost items per post.';
+    }
+    final String? invalid = validatePickedAttachment(file);
+    if (invalid != null) return invalid;
+    editSlots.add(
+      EditAttachmentSlot.draft(
+        ComposeAttachment.file(local: file, key: 'edit-${_editSeq++}'),
+      ),
+    );
+    notifyListeners();
+    return null;
+  }
+
+  /// Adds one external HTTPS link to the edit session. Duplicates (including
+  /// links already published on the post) are rejected.
+  String? addEditLinkAttachment(String rawUrl) {
+    if (editSlots.length >= postAttachmentMaxPerPost) {
+      return 'You can attach up to $postAttachmentMaxPerPost items per post.';
+    }
+    final String? invalid = validateExternalHttpsUrl(rawUrl);
+    if (invalid != null) return invalid;
+    final String url = rawUrl.trim();
+    final bool duplicate = editSlots.any(
+      (EditAttachmentSlot slot) =>
+          (slot.published?.externalUrl ?? slot.draft?.externalUrl) == url,
+    );
+    if (duplicate) return 'That link is already attached.';
+    editSlots.add(
+      EditAttachmentSlot.draft(
+        ComposeAttachment.link(externalUrl: url, key: 'edit-${_editSeq++}'),
+      ),
+    );
+    notifyListeners();
+    return null;
+  }
+
+  /// Removes one edit slot.
+  ///
+  /// A published slot is remembered in [removedEditAttachments] and only
+  /// deleted on save, so the confirmation dialog can still change its mind
+  /// without touching the server. The UI owns the confirmation step.
+  void removeEditAttachmentAt(int index) {
+    if (index < 0 || index >= editSlots.length) return;
+    final EditAttachmentSlot slot = editSlots.removeAt(index);
+    final PostAttachment? row = slot.published;
+    if (row != null && (row.id ?? '').isNotEmpty) {
+      removedEditAttachments.add(row);
+    }
+    notifyListeners();
+  }
+
+  /// Moves one edit slot up/down. Positions are persisted by [saveEdit].
+  void moveEditAttachment(int from, int to) {
+    if (from < 0 || from >= editSlots.length) return;
+    if (to < 0 || to >= editSlots.length) return;
+    if (from == to) return;
+    final EditAttachmentSlot item = editSlots.removeAt(from);
+    editSlots.insert(to, item);
+    notifyListeners();
+  }
+
+  /// Saves the body, the attachment removals, the new picks and the order.
+  ///
+  /// Order:
+  /// 1. update the body (only when it actually changed, so the server trigger
+  ///    never moves `edited_at` for a no-op save);
+  /// 2. delete the rows of removed published attachments, then their objects
+  ///    (best-effort; failures are queued when the cleanup seams exist);
+  /// 3. upload + insert each new file/link at its final slot index (explicit
+  ///    `position`);
+  /// 4. call the reorder RPC with the final persisted id list.
+  ///
+  /// Returns true only when every step that can fail was accepted. A reorder
+  /// failure keeps the text/media changes and sets [editWarning] instead of
+  /// pretending the order was applied.
+  Future<bool> saveEdit({
+    required UpdatePostRow updatePost,
+    required DeleteAttachmentRow deleteAttachment,
+    required UploadAttachmentBytes uploadAttachment,
+    required InsertPositionedAttachmentRow insertAttachment,
+    required ReorderAttachments reorderAttachments,
+    required String Function() newUuid,
+    DeleteObject? deleteObject,
+    InsertMediaCleanupRow? enqueueCleanup,
+  }) async {
+    final Post? original = editingPost;
+    final String? postId = original?.id;
+    if (original == null || postId == null || postId.isEmpty) return false;
+    bodyError = Post.validateBody(_body);
+    if (bodyError != null) {
+      notifyListeners();
+      return false;
+    }
+    if (savingEdit) return false;
+    savingEdit = true;
+    editSaved = false;
+    editError = null;
+    editWarning = null;
+    pendingEditMediaCleanup = 0;
+    notifyListeners();
+    try {
+      final String trimmed = _body.trim();
+      Post saved = original;
+      if (trimmed != original.body) {
+        saved = await updatePost(postId: postId, body: trimmed);
+      }
+
+      for (final PostAttachment row in removedEditAttachments) {
+        final String? id = row.id;
+        if (id == null || id.isEmpty) continue;
+        await deleteAttachment(id);
+        final String path = (row.storagePath ?? '').trim();
+        if (path.isEmpty) continue;
+        final bool removed = await _deleteEditObject(
+          path: path,
+          ownerId: original.userId,
+          postId: postId,
+          deleteObject: deleteObject,
+          enqueueCleanup: enqueueCleanup,
+        );
+        if (!removed) pendingEditMediaCleanup++;
+      }
+      removedEditAttachments.clear();
+
+      final Map<String, PostAttachment> insertedRows =
+          <String, PostAttachment>{};
+      for (int i = 0; i < editSlots.length; i++) {
+        final EditAttachmentSlot slot = editSlots[i];
+        final ComposeAttachment? draft = slot.draft;
+        if (draft == null || draft.isStored) continue;
+        if (!draft.isLink && draft.state != UploadState.uploaded) {
+          draft.state = UploadState.uploading;
+          notifyListeners();
+          final String path = buildAttachmentStoragePath(
+            userId: original.userId,
+            postId: postId,
+            uuid: newUuid(),
+            mimeType: draft.mimeType,
+          );
+          await uploadAttachment(path, draft.local!.bytes, draft.mimeType);
+          draft.remotePath = path;
+          draft.state = UploadState.uploaded;
+        }
+        final PostAttachment stored = await insertAttachment(
+          row: PostAttachment(
+            postId: postId,
+            ownerId: original.userId,
+            kind: draft.kind,
+            storagePath: draft.remotePath,
+            externalUrl: draft.externalUrl,
+            mimeType: draft.isLink ? null : draft.mimeType,
+            originalFilename: draft.isLink ? null : draft.filename,
+            fileSizeBytes: draft.isLink ? null : draft.sizeBytes,
+            displayOrder: i,
+          ),
+          position: i,
+        );
+        insertedRows[draft.key] = stored;
+        draft.attachmentId = stored.id;
+        draft.state = UploadState.uploaded;
+      }
+
+      final List<String> ids = <String>[];
+      for (final EditAttachmentSlot slot in editSlots) {
+        final String? id = slot.attachmentId;
+        if (id == null || id.isEmpty) {
+          throw StateError('Attachment without a stored row id.');
+        }
+        ids.add(id);
+      }
+      try {
+        await reorderAttachments(postId: postId, attachmentIds: ids);
+      } catch (_) {
+        editWarning =
+            'Your changes were saved, but the new attachment order could '
+            "not be applied. Retry to fix the order.";
+      }
+
+      // The saved row must reflect the final order, so a caller that reads
+      // [editingPost] right away sees the same attachments the server has.
+      final List<PostAttachment> finalRows = <PostAttachment>[
+        for (int i = 0; i < editSlots.length; i++)
+          _rowAt(i, insertedRows, postId: postId, ownerId: original.userId),
+      ];
+      editingPost = saved.withAttachments(finalRows);
+      editSaved = true;
+      if (pendingEditMediaCleanup > 0) {
+        final String count = pendingEditMediaCleanup == 1
+            ? 'One file'
+            : '$pendingEditMediaCleanup files';
+        editWarning ??=
+            'Saved. $count could not be removed yet - media cleanup is '
+            'pending and will be retried.';
+      }
+      return true;
+    } catch (_) {
+      // Consumer gate: no raw backend text reaches the UI.
+      editError =
+          "Couldn't save your changes. Check your connection and retry.";
+      return false;
+    } finally {
+      savingEdit = false;
+      notifyListeners();
+    }
+  }
+
+  /// One attachment row at slot [index] with its final `displayOrder`.
+  ///
+  /// Published rows come from the loaded model; new picks come from the row
+  /// the insert seam returned (or from the draft when an earlier attempt had
+  /// already inserted it). Both are re-created so the order is explicit.
+  PostAttachment _rowAt(
+    int index,
+    Map<String, PostAttachment> inserted, {
+    required String postId,
+    required String ownerId,
+  }) {
+    final EditAttachmentSlot slot = editSlots[index];
+    final ComposeAttachment? draft = slot.draft;
+    final PostAttachment base =
+        slot.published ??
+        inserted[draft?.key] ??
+        PostAttachment(
+          id: draft?.attachmentId,
+          postId: postId,
+          ownerId: ownerId,
+          kind: draft!.kind,
+          storagePath: draft.remotePath,
+          externalUrl: draft.externalUrl,
+          mimeType: draft.isLink ? null : draft.mimeType,
+          originalFilename: draft.isLink ? null : draft.filename,
+          fileSizeBytes: draft.isLink ? null : draft.sizeBytes,
+          displayOrder: index,
+        );
+    return PostAttachment(
+      id: base.id,
+      postId: base.postId,
+      ownerId: base.ownerId,
+      kind: base.kind,
+      storagePath: base.storagePath,
+      externalUrl: base.externalUrl,
+      mimeType: base.mimeType,
+      originalFilename: base.originalFilename,
+      fileSizeBytes: base.fileSizeBytes,
+      displayOrder: index,
+      createdAt: base.createdAt,
+    );
+  }
+
+  /// Deletes one removed object best-effort.
+  ///
+  /// Returns true only when the bucket confirmed the delete. On failure the
+  /// object is queued in `post_media_cleanup` when that seam is wired, and
+  /// false is returned so the caller keeps counting it as pending — the UI
+  /// must not claim the file was removed.
+  Future<bool> _deleteEditObject({
+    required String path,
+    required String ownerId,
+    required String postId,
+    required DeleteObject? deleteObject,
+    required InsertMediaCleanupRow? enqueueCleanup,
+  }) async {
+    if (deleteObject != null) {
+      try {
+        await deleteObject(path);
+        return true;
+      } catch (_) {
+        // Fall through to the retry queue when it is wired.
+      }
+    }
+    final InsertMediaCleanupRow? enqueue = enqueueCleanup;
+    if (enqueue == null) return false;
+    try {
+      await enqueue(
+        PostMediaCleanup(ownerId: ownerId, postId: postId, storagePath: path),
+      );
+    } catch (_) {
+      // Nothing else can be done here; the UI reports the pending count.
+    }
+    return false;
   }
 
   /// Publishes a text post plus every draft attachment.
@@ -490,6 +861,14 @@ class PostComposeState extends ChangeNotifier {
     submitting = false;
     media.clear();
     attachments.clear();
+    editingPost = null;
+    editSlots.clear();
+    removedEditAttachments.clear();
+    savingEdit = false;
+    editSaved = false;
+    editError = null;
+    editWarning = null;
+    pendingEditMediaCleanup = 0;
     notifyListeners();
   }
 }

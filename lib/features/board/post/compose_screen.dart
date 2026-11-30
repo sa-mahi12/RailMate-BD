@@ -5,8 +5,11 @@ import '../media/board_image_picker.dart';
 import '../media/post_attachment.dart';
 import '../media/post_media.dart';
 import 'compose_attachment.dart';
+import 'edit_attachment.dart';
 import 'post.dart';
 import 'post_compose_state.dart';
+import 'post_delete.dart';
+import 'post_media_cleanup.dart';
 
 /// Compose screen for one Journey Board post (packet A07, R-13).
 ///
@@ -61,6 +64,22 @@ class BoardComposeScreen extends StatefulWidget {
   /// P42 attachment-row insert (`public.post_attachments`).
   final InsertAttachmentRow? insertAttachment;
 
+  /// P43 post-body update (author edit). Required for edit mode.
+  final UpdatePostRow? updatePost;
+
+  /// P43 attachment-row delete (published attachment removed in an edit).
+  final DeleteAttachmentRow? deleteAttachment;
+
+  /// P43 attachment-row insert with an explicit `position`.
+  final InsertPositionedAttachmentRow? insertPositionedAttachment;
+
+  /// P43 reorder RPC (`reorder_post_attachments`).
+  final ReorderAttachments? reorderAttachments;
+
+  /// P43 retryable media cleanup queue (optional; without it a failed object
+  /// delete is reported as pending and retried only when wired).
+  final InsertMediaCleanupRow? enqueueMediaCleanup;
+
   /// Called once a full submit (row, plus image if attached) succeeds.
   final VoidCallback? onDone;
 
@@ -78,6 +97,11 @@ class BoardComposeScreen extends StatefulWidget {
     this.pickAttachment,
     this.uploadAttachment,
     this.insertAttachment,
+    this.updatePost,
+    this.deleteAttachment,
+    this.insertPositionedAttachment,
+    this.reorderAttachments,
+    this.enqueueMediaCleanup,
     this.onDone,
   });
 
@@ -150,6 +174,10 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
   }
 
   Future<void> _submit() async {
+    if (widget.compose.isEditing) {
+      await _saveEdit();
+      return;
+    }
     final bool p42 =
         widget.uploadAttachment != null && widget.insertAttachment != null;
     if (!p42) {
@@ -180,6 +208,73 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
     if (ok && mounted) widget.onDone?.call();
   }
 
+  /// True when every seam the edit save needs is wired.
+  bool get _editWired =>
+      widget.updatePost != null &&
+      widget.deleteAttachment != null &&
+      widget.uploadAttachment != null &&
+      widget.insertPositionedAttachment != null &&
+      widget.reorderAttachments != null;
+
+  /// Saves the edit through the injected seams and closes on success.
+  Future<void> _saveEdit() async {
+    if (!_editWired) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Editing isn't available right now. Please try again later.",
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final bool ok = await widget.compose.saveEdit(
+      updatePost: widget.updatePost!,
+      deleteAttachment: widget.deleteAttachment!,
+      uploadAttachment: widget.uploadAttachment!,
+      insertAttachment: widget.insertPositionedAttachment!,
+      reorderAttachments: widget.reorderAttachments!,
+      newUuid: widget.newUuid,
+      deleteObject: widget.deleteObject,
+      enqueueCleanup: widget.enqueueMediaCleanup,
+    );
+    if (ok && mounted) widget.onDone?.call();
+  }
+
+  /// Removes one edit slot. A published attachment is confirmed first: the
+  /// dialog states that its file is removed when the edit is saved.
+  Future<void> _removeEditSlot(int index) async {
+    final List<EditAttachmentSlot> slots = widget.compose.editSlots;
+    if (index < 0 || index >= slots.length) return;
+    final EditAttachmentSlot slot = slots[index];
+    if (slot.isPublished) {
+      final bool? confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext ctx) => AlertDialog(
+          title: const Text('Remove attachment?'),
+          content: const Text(
+            'This attachment is already published. It will be removed from '
+            'the post when you save.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Keep it'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    widget.compose.removeEditAttachmentAt(index);
+  }
+
   /// P42: picks one file (photo, video or document) and validates it before
   /// anything is uploaded. Cancel is a silent no-op; a rejected file shows the
   /// honest reason; a platform failure shows a retry notice.
@@ -202,7 +297,9 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
       return;
     }
     if (file == null) return;
-    final String? error = widget.compose.addPickedAttachment(file);
+    final String? error = widget.compose.isEditing
+        ? widget.compose.addEditPickedAttachment(file)
+        : widget.compose.addPickedAttachment(file);
     if (error != null && mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error)));
@@ -239,7 +336,9 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
     );
     controller.dispose();
     if (value == null) return;
-    final String? error = widget.compose.addLinkAttachment(value);
+    final String? error = widget.compose.isEditing
+        ? widget.compose.addEditLinkAttachment(value)
+        : widget.compose.addLinkAttachment(value);
     if (error != null && mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error)));
@@ -257,6 +356,35 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
       case UploadState.failed:
         return 'Upload failed';
     }
+  }
+
+  /// P43 attachment rows for the edit composer: published rows keep their
+  /// label, new picks show their local state, and every row has remove plus
+  /// move up/down. Removal of a published row is confirmed in
+  /// [_removeEditSlot].
+  List<Widget> _editAttachmentSection(PostComposeState compose) {
+    if (compose.editSlots.isEmpty) return const <Widget>[];
+    final bool enabled = !compose.savingEdit && !compose.submitting;
+    return <Widget>[
+      const SizedBox(height: 10),
+      for (int i = 0; i < compose.editSlots.length; i++)
+        _EditAttachmentTile(
+          key: ValueKey<String>(compose.editSlots[i].key),
+          slot: compose.editSlots[i],
+          enabled: enabled,
+          onRemove: () => _removeEditSlot(i),
+          onUp: i == 0 ? null : () => compose.moveEditAttachment(i, i - 1),
+          onDown: i == compose.editSlots.length - 1
+              ? null
+              : () => compose.moveEditAttachment(i, i + 1),
+        ),
+      const SizedBox(height: 4),
+      Text(
+        '${compose.editSlots.length} of '
+        '$postAttachmentMaxPerPost attachments',
+        style: const TextStyle(fontSize: 11, color: Color(0xFF5B6B73)),
+      ),
+    ];
   }
 
   @override
@@ -284,9 +412,9 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.chevron_left, color: Colors.white),
                     ),
-                    const Text(
-                      'New post',
-                      style: TextStyle(
+                    Text(
+                      compose.isEditing ? 'Edit post' : 'New post',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -336,7 +464,7 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
                               icon: const Icon(Icons.photo_outlined),
                               label: const Text('Attach photo'),
                             ),
-                          if (widget.pickAttachment != null) ...[
+                          if (widget.pickAttachment != null)
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
@@ -388,41 +516,39 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
                                 ),
                               ],
                             ),
-                            if (compose.attachments.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              for (
-                                int i = 0;
-                                i < compose.attachments.length;
-                                i++
-                              )
-                                _AttachmentDraftTile(
-                                  key: ValueKey<String>(
-                                    compose.attachments[i].key,
-                                  ),
-                                  item: compose.attachments[i],
-                                  index: i,
-                                  total: compose.attachments.length,
-                                  enabled: !compose.submitting,
-                                  onRemove: () => compose.removeAttachmentAt(i),
-                                  onUp: i == 0
-                                      ? null
-                                      : () => compose.moveAttachment(i, i - 1),
-                                  onDown: i == compose.attachments.length - 1
-                                      ? null
-                                      : () => compose.moveAttachment(i, i + 1),
+                          if (compose.isEditing)
+                            ..._editAttachmentSection(compose)
+                          else if (widget.pickAttachment != null &&
+                              compose.attachments.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            for (int i = 0; i < compose.attachments.length; i++)
+                              _AttachmentDraftTile(
+                                key: ValueKey<String>(
+                                  compose.attachments[i].key,
                                 ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${compose.attachments.length} of '
-                                '$postAttachmentMaxPerPost attachments',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF5B6B73),
-                                ),
+                                item: compose.attachments[i],
+                                index: i,
+                                total: compose.attachments.length,
+                                enabled: !compose.submitting,
+                                onRemove: () => compose.removeAttachmentAt(i),
+                                onUp: i == 0
+                                    ? null
+                                    : () => compose.moveAttachment(i, i - 1),
+                                onDown: i == compose.attachments.length - 1
+                                    ? null
+                                    : () => compose.moveAttachment(i, i + 1),
                               ),
-                            ],
+                            const SizedBox(height: 4),
+                            Text(
+                              '${compose.attachments.length} of '
+                              '$postAttachmentMaxPerPost attachments',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF5B6B73),
+                              ),
+                            ),
                           ],
-                          if (compose.media.hasBytes) ...[
+                          if (!compose.isEditing && compose.media.hasBytes) ...[
                             const SizedBox(height: 8),
                             Row(
                               children: [
@@ -448,12 +574,23 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
                               ],
                             ),
                           ],
-                          if (compose.errorMessage != null) ...[
+                          if ((compose.editError ?? compose.errorMessage) !=
+                              null) ...[
                             const SizedBox(height: 8),
                             Text(
-                              compose.errorMessage!,
+                              compose.editError ?? compose.errorMessage!,
                               style: const TextStyle(
                                 color: Color(0xFFE5484D),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                          if (compose.editWarning != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              compose.editWarning!,
+                              style: const TextStyle(
+                                color: Color(0xFF5B6B73),
                                 fontSize: 13,
                               ),
                             ),
@@ -467,8 +604,13 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
                               ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
-                            onPressed: compose.submitting ? null : _submit,
-                            child: compose.submitting
+                            onPressed:
+                                compose.submitting ||
+                                    compose.savingEdit ||
+                                    (compose.isEditing && !_editWired)
+                                ? null
+                                : _submit,
+                            child: compose.submitting || compose.savingEdit
                                 ? const SizedBox(
                                     height: 20,
                                     width: 20,
@@ -477,15 +619,15 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Text(
-                                    'Post',
-                                    style: TextStyle(
+                                : Text(
+                                    compose.isEditing ? 'Save changes' : 'Post',
+                                    style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: Colors.white,
                                     ),
                                   ),
                           ),
-                          if (compose.hasOrphan) ...[
+                          if (!compose.isEditing && compose.hasOrphan) ...[
                             const SizedBox(height: 8),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
@@ -626,6 +768,143 @@ class _AttachmentDraftTile extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Remove',
+            visualDensity: VisualDensity.compact,
+            onPressed: enabled ? onRemove : null,
+            icon: const Icon(Icons.close, size: 16),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One edit-session attachment row (P43).
+///
+/// Published rows read as `Published`; newly picked items show their honest
+/// upload state. Remove and move up/down controls edit the draft only — the
+/// save call performs the row/object/position writes.
+class _EditAttachmentTile extends StatelessWidget {
+  final EditAttachmentSlot slot;
+  final bool enabled;
+  final VoidCallback onRemove;
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
+
+  const _EditAttachmentTile({
+    super.key,
+    required this.slot,
+    required this.enabled,
+    required this.onRemove,
+    this.onUp,
+    this.onDown,
+  });
+
+  IconData get _icon {
+    final PostAttachment? row = slot.published;
+    if (row != null) {
+      switch (row.kind) {
+        case PostAttachmentKind.image:
+          return Icons.image_outlined;
+        case PostAttachmentKind.video:
+          return Icons.videocam_outlined;
+        case PostAttachmentKind.file:
+          return row.mimeType == 'application/pdf'
+              ? Icons.picture_as_pdf_outlined
+              : Icons.insert_drive_file_outlined;
+        case PostAttachmentKind.link:
+          return externalVideoProviderFor(row.externalUrl) != null
+              ? Icons.smart_display_outlined
+              : Icons.link;
+      }
+    }
+    final ComposeAttachment draft = slot.draft!;
+    if (draft.isLink) return Icons.link;
+    switch (draft.kind) {
+      case PostAttachmentKind.image:
+        return Icons.image_outlined;
+      case PostAttachmentKind.video:
+        return Icons.videocam_outlined;
+      case PostAttachmentKind.file:
+        return draft.mimeType == 'application/pdf'
+            ? Icons.picture_as_pdf_outlined
+            : Icons.insert_drive_file_outlined;
+      case PostAttachmentKind.link:
+        return Icons.link;
+    }
+  }
+
+  /// Honest status line: published rows, then the local upload lifecycle.
+  String get _status {
+    if (slot.isPublished) return 'Published';
+    final ComposeAttachment draft = slot.draft!;
+    if (draft.isLink) return 'New link';
+    switch (draft.state) {
+      case UploadState.local:
+        return 'New — ready to upload';
+      case UploadState.uploading:
+        return 'Uploading…';
+      case UploadState.uploaded:
+        return 'Uploaded';
+      case UploadState.failed:
+        return 'Upload failed';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F7F9),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE1E8ED)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(_icon, size: 18, color: const Color(0xFF0E5A66)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  slot.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  _status,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: slot.isPublished
+                        ? const Color(0xFF0E5A66)
+                        : const Color(0xFF5B6B73),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Move up',
+            visualDensity: VisualDensity.compact,
+            onPressed: enabled ? onUp : null,
+            icon: const Icon(Icons.arrow_upward, size: 16),
+          ),
+          IconButton(
+            tooltip: 'Move down',
+            visualDensity: VisualDensity.compact,
+            onPressed: enabled ? onDown : null,
+            icon: const Icon(Icons.arrow_downward, size: 16),
+          ),
+          IconButton(
+            tooltip: 'Remove attachment',
             visualDensity: VisualDensity.compact,
             onPressed: enabled ? onRemove : null,
             icon: const Icon(Icons.close, size: 16),

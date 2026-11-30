@@ -73,6 +73,9 @@ class BoardFeedScreen extends StatelessWidget {
   /// Opens the composer. Null hides the action button.
   final VoidCallback? onCompose;
 
+  /// P43: opens the signed-in author's own posts (edit/delete/manage).
+  final VoidCallback? onOpenMyPosts;
+
   /// Resolves a stored `posts.image_path` into a display URL.
   /// Production wiring closes over the hosted Supabase URL
   /// (`(path) => postImageUrl(supabaseUrl: url, imagePath: path)`).
@@ -95,6 +98,11 @@ class BoardFeedScreen extends StatelessWidget {
   final FetchComments? fetchComments;
   final AddCommentRow? addComment;
   final DeleteCommentRow? deleteComment;
+
+  /// P43 comment seams (replies, own-row edit, report).
+  final AddCommentReplyRow? addReply;
+  final UpdateCommentRow? updateComment;
+  final Future<void> Function(String commentId)? onReportComment;
 
   /// Current author uid for the engagement section. Null (default) renders
   /// aggregates read-only with a sign-in hint.
@@ -131,6 +139,7 @@ class BoardFeedScreen extends StatelessWidget {
     super.key,
     required this.feed,
     this.onCompose,
+    this.onOpenMyPosts,
     this.imageUrlFor,
     this.fetchReactions,
     this.upsertReaction,
@@ -141,6 +150,9 @@ class BoardFeedScreen extends StatelessWidget {
     this.fetchComments,
     this.addComment,
     this.deleteComment,
+    this.addReply,
+    this.updateComment,
+    this.onReportComment,
     this.currentUserId,
     this.commentEvents,
     this.reactionEvents,
@@ -191,6 +203,15 @@ class BoardFeedScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (onOpenMyPosts != null)
+                        IconButton(
+                          tooltip: 'My posts',
+                          onPressed: onOpenMyPosts,
+                          icon: const Icon(
+                            Icons.manage_accounts_outlined,
+                            color: Colors.white,
+                          ),
+                        ),
                       if (onCompose != null)
                         PressScale(
                           onTap: onCompose,
@@ -270,6 +291,9 @@ class BoardFeedScreen extends StatelessWidget {
               fetchComments: fetchComments,
               addComment: addComment,
               deleteComment: deleteComment,
+              addReply: addReply,
+              updateComment: updateComment,
+              onReportComment: onReportComment,
               commentEvents: commentEvents,
               reactionEvents: reactionEvents,
               ratingEvents: ratingEvents,

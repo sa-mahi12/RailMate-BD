@@ -27,6 +27,11 @@ class PublicProfileScreen extends StatefulWidget {
   final ResolveAttachmentUrl? resolveAttachmentUrl;
   final OpenExternalUrl? openExternal;
 
+  /// P43: optional safety control (block / unblock) rendered under the
+  /// identity card. The host builds it so this screen stays free of any
+  /// moderation dependency; null hides it.
+  final Widget? safetyBar;
+
   const PublicProfileScreen({
     super.key,
     required this.userId,
@@ -36,6 +41,7 @@ class PublicProfileScreen extends StatefulWidget {
     this.onOpenPost,
     this.resolveAttachmentUrl,
     this.openExternal,
+    this.safetyBar,
   });
 
   @override
@@ -213,6 +219,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             ],
           ),
         ),
+        if (widget.safetyBar != null) ...<Widget>[
+          const SizedBox(height: 12),
+          widget.safetyBar!,
+        ],
         const SizedBox(height: 12),
         if (_posts.isEmpty)
           const Padding(

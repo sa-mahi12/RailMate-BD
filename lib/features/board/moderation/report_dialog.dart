@@ -1,15 +1,33 @@
-/// P42 — minimal moderation: report a post or a public profile.
+/// P43 — report a post, a comment or a public profile.
 ///
-/// Reasons mirror the database check constraints in
-/// `20261124000001_p42_social_web.sql`. One report per reporter per target
-/// (the client upserts). Reporting is NOT rating: no stars, no public score,
-/// and no effect on personal reputation.
+/// This is the upgraded P42 dialog. It keeps every P42 reason code and the
+/// existing `showBoardReportDialog(context, target:, targetLabel:)` call shape,
+/// and it adds two things:
+///
+/// * `ReportTarget.comment`, so a comment can be reported through the same
+///   sheet (P42 only knew posts and profiles).
+/// * an optional `submitter` — pass `ModerationService.submitReport` and the
+///   sheet files the report into the unified queue itself, showing a real
+///   error instead of a silent failure. Without it the sheet only returns a
+///   [ReportDraft], exactly as P42 callers already expect.
+///
+/// Reporting is NOT rating: no stars, no public score, no personal
+/// reputation, and nothing is hidden by the act of reporting.
+///
+/// The queue notice is shown while `queueBackfilled` is false because reports
+/// filed before the unified queue (the P42 tables) are still reviewed by the
+/// project owner and do not appear in the reporter's receipt list yet.
 library;
 
 import 'package:flutter/material.dart';
 
+import '../../moderation/moderation_models.dart';
+
 /// What is being reported.
-enum ReportTarget { post, user }
+///
+/// [user] means a public profile; the name is kept so existing call sites keep
+/// compiling.
+enum ReportTarget { post, user, comment }
 
 /// Allowed reasons (kept in sync with the SQL check constraints).
 enum ReportReason {
@@ -24,13 +42,19 @@ enum ReportReason {
 
   final String dbValue;
   final String label;
+
+  /// The matching unified-queue reason code.
+  ModerationReasonCode get moderationReason =>
+      ModerationReasonCode.fromDb(dbValue, field: 'report reason');
 }
 
-/// Reasons offered for [target]; post reports cannot claim impersonation and
-/// user reports cannot claim "unsafe media".
+/// Reasons offered for [target]; a post/comment report cannot claim
+/// impersonation and a profile report cannot claim unsafe media or misleading
+/// travel information.
 List<ReportReason> reportReasonsFor(ReportTarget target) {
   switch (target) {
     case ReportTarget.post:
+    case ReportTarget.comment:
       return const <ReportReason>[
         ReportReason.spam,
         ReportReason.harassment,
@@ -48,6 +72,18 @@ List<ReportReason> reportReasonsFor(ReportTarget target) {
   }
 }
 
+/// The unified-queue target for [target].
+ModerationTargetType moderationTargetFor(ReportTarget target) {
+  switch (target) {
+    case ReportTarget.post:
+      return ModerationTargetType.post;
+    case ReportTarget.comment:
+      return ModerationTargetType.comment;
+    case ReportTarget.user:
+      return ModerationTargetType.profile;
+  }
+}
+
 /// The submitted report (reason + optional note).
 class ReportDraft {
   final ReportReason reason;
@@ -57,31 +93,55 @@ class ReportDraft {
 }
 
 /// Shows the report sheet. Returns null when the reader cancels.
+///
+/// [submitter] is normally `ModerationService.submitReport`; when supplied the
+/// sheet submits before closing and reports a genuine failure inline.
+/// [queueBackfilled] is false until the pre-queue reports are backfilled.
 Future<ReportDraft?> showBoardReportDialog(
   BuildContext context, {
   required ReportTarget target,
   required String targetLabel,
+  String? targetId,
+  ReportSubmission? submitter,
+  bool queueBackfilled = false,
 }) {
   return showDialog<ReportDraft>(
     context: context,
-    builder: (BuildContext ctx) =>
-        _ReportDialog(target: target, targetLabel: targetLabel),
+    builder: (BuildContext ctx) => _ReportDialog(
+      target: target,
+      targetLabel: targetLabel,
+      targetId: targetId,
+      submitter: submitter,
+      queueBackfilled: queueBackfilled,
+    ),
   );
 }
 
 class _ReportDialog extends StatefulWidget {
   final ReportTarget target;
   final String targetLabel;
+  final String? targetId;
+  final ReportSubmission? submitter;
+  final bool queueBackfilled;
 
-  const _ReportDialog({required this.target, required this.targetLabel});
+  const _ReportDialog({
+    required this.target,
+    required this.targetLabel,
+    required this.queueBackfilled,
+    this.targetId,
+    this.submitter,
+  });
 
   @override
   State<_ReportDialog> createState() => _ReportDialogState();
 }
 
 class _ReportDialogState extends State<_ReportDialog> {
-  ReportReason _reason = ReportReason.spam;
+  /// No default: the reader must pick a reason before anything is sent.
+  ReportReason? _reason;
   final TextEditingController _details = TextEditingController();
+  bool _submitting = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -89,13 +149,64 @@ class _ReportDialogState extends State<_ReportDialog> {
     super.dispose();
   }
 
+  String get _title {
+    switch (widget.target) {
+      case ReportTarget.post:
+        return 'Report post';
+      case ReportTarget.comment:
+        return 'Report comment';
+      case ReportTarget.user:
+        return 'Report profile';
+    }
+  }
+
+  bool get _canSend => _reason != null && !_submitting;
+
+  Future<void> _send() async {
+    final ReportReason? reason = _reason;
+    if (reason == null) return;
+    final String trimmed = _details.text.trim();
+    final ReportDraft draft = ReportDraft(
+      reason: reason,
+      details: trimmed.isEmpty ? null : trimmed,
+    );
+
+    final ReportSubmission? submitter = widget.submitter;
+    final String? targetId = widget.targetId;
+    if (submitter == null || targetId == null) {
+      Navigator.of(context).pop(draft);
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await submitter(
+        targetType: moderationTargetFor(widget.target),
+        targetId: targetId,
+        reason: reason.moderationReason,
+        details: draft.details,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(draft);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = error is ModerationException
+            ? error.message
+            : "Couldn't send the report. Try again later.";
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<ReportReason> reasons = reportReasonsFor(widget.target);
     return AlertDialog(
-      title: Text(
-        widget.target == ReportTarget.post ? 'Report post' : 'Report profile',
-      ),
+      title: Text(_title),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -112,7 +223,9 @@ class _ReportDialogState extends State<_ReportDialog> {
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                onTap: () => setState(() => _reason = reason),
+                onTap: _submitting
+                    ? null
+                    : () => setState(() => _reason = reason),
                 leading: Icon(
                   _reason == reason
                       ? Icons.radio_button_checked
@@ -124,6 +237,7 @@ class _ReportDialogState extends State<_ReportDialog> {
               ),
             TextField(
               controller: _details,
+              enabled: !_submitting,
               maxLength: 500,
               maxLines: 3,
               decoration: const InputDecoration(
@@ -131,24 +245,33 @@ class _ReportDialogState extends State<_ReportDialog> {
                 border: OutlineInputBorder(),
               ),
             ),
+            if (!widget.queueBackfilled) ...<Widget>[
+              const SizedBox(height: 4),
+              const Text(
+                'Reports filed before the review queue existed are reviewed '
+                'by the project owner and may not appear in your receipt '
+                'list yet.',
+                style: TextStyle(fontSize: 11, color: Color(0xFF6F8088)),
+              ),
+            ],
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: const TextStyle(fontSize: 12, color: Color(0xFFE5484D)),
+              ),
+            ],
           ],
         ),
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(
-            ReportDraft(
-              reason: _reason,
-              details: _details.text.trim().isEmpty
-                  ? null
-                  : _details.text.trim(),
-            ),
-          ),
-          child: const Text('Send report'),
+          onPressed: _canSend ? _send : null,
+          child: Text(_submitting ? 'Sending…' : 'Send report'),
         ),
       ],
     );

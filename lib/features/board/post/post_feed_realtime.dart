@@ -29,7 +29,8 @@ enum BoardPostEventKind {
   /// A row was inserted (new post from another client).
   insert,
 
-  /// A row was updated (body/image_path edited).
+  /// A row was updated (body/image_path edited, plus the server-stamped
+  /// `edited_at` that drives the public "Edited" marker).
   update,
 
   /// A row was deleted.
@@ -150,6 +151,10 @@ CursorPaginator<Post> newPostPaginator(FetchCursorPage<Post> fetchPage) =>
 /// payload replaces a row: a `postgres_changes` row carries only the `posts`
 /// columns, so without this the author header and media would disappear on
 /// every `posts` update emitted by another client.
+///
+/// P43: `edited_at` always comes from the incoming row (the server-stamped
+/// column), so an edit made on another client flips the "Edited" marker in
+/// every open feed without a reload.
 Post _mergeEnrichment(Post incoming, Post? existing) {
   if (existing == null) return incoming;
   final Post withAuthor = incoming.author != null
@@ -164,6 +169,7 @@ Post _mergeEnrichment(Post incoming, Post? existing) {
     body: withAuthor.body,
     imagePath: withAuthor.imagePath,
     createdAt: withAuthor.createdAt,
+    editedAt: withAuthor.editedAt,
     attachments: existing.attachments,
     author: withAuthor.author,
   );

@@ -29,10 +29,23 @@ class ProfileScreen extends StatelessWidget {
   /// not exercise it).
   final TelegramVerificationState? telegram;
 
+  /// P43 safety entries. Each is shown only when the host supplied the
+  /// callback, so a preview or test build never shows a dead control.
+  final VoidCallback? onOpenMyReports;
+  final VoidCallback? onOpenBlockedUsers;
+  final VoidCallback? onOpenModeration;
+
   /// Route name for guard-friendly navigation (wired by F16).
   static const String routeName = '/profile';
 
-  const ProfileScreen({super.key, required this.auth, this.telegram});
+  const ProfileScreen({
+    super.key,
+    required this.auth,
+    this.telegram,
+    this.onOpenMyReports,
+    this.onOpenBlockedUsers,
+    this.onOpenModeration,
+  });
 
   void _openKeySetup(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.keySetup);
@@ -174,6 +187,35 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                 ],
+                if (onOpenMyReports != null ||
+                    onOpenBlockedUsers != null ||
+                    onOpenModeration != null) ...<Widget>[
+                  AuthSheet(
+                    child: Column(
+                      children: <Widget>[
+                        if (onOpenMyReports != null)
+                          _SafetyRow(
+                            icon: Icons.flag_outlined,
+                            label: 'My reports',
+                            onTap: onOpenMyReports!,
+                          ),
+                        if (onOpenBlockedUsers != null)
+                          _SafetyRow(
+                            icon: Icons.block_outlined,
+                            label: 'Blocked accounts',
+                            onTap: onOpenBlockedUsers!,
+                          ),
+                        if (onOpenModeration != null)
+                          _SafetyRow(
+                            icon: Icons.shield_outlined,
+                            label: 'Moderation',
+                            onTap: onOpenModeration!,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 AnimatedSwap(
                   child: AuthPrimaryButton(
                     key: ValueKey<bool>(busy),
@@ -282,6 +324,49 @@ class _ProfileRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// P43 - one safety entry row. Plain row + InkWell so it stays safe inside the
+/// white AuthSheet (no ListTile-in-DecoratedBox assertion) and keeps a 48 px
+/// tap target with semantics.
+class _SafetyRow extends StatelessWidget {
+  const _SafetyRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          child: Row(
+            children: <Widget>[
+              Icon(icon, size: 20, color: kAuthTeal),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontSize: 14, color: kAuthTeal),
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 18, color: kAuthHint),
+            ],
+          ),
+        ),
       ),
     );
   }

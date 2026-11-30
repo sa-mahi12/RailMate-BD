@@ -39,6 +39,11 @@ class BoardPostScreen extends StatefulWidget {
   final FetchComments? fetchComments;
   final AddCommentRow? addComment;
   final DeleteCommentRow? deleteComment;
+
+  /// P43 comment seams (replies, own-row edit, report).
+  final AddCommentReplyRow? addReply;
+  final UpdateCommentRow? updateComment;
+  final Future<void> Function(String commentId)? onReportComment;
   final Stream<CommentRealtimeEvent>? commentEvents;
   final Stream<ReactionRealtimeEvent>? reactionEvents;
   final Stream<RatingRealtimeEvent>? ratingEvents;
@@ -64,6 +69,9 @@ class BoardPostScreen extends StatefulWidget {
     this.fetchComments,
     this.addComment,
     this.deleteComment,
+    this.addReply,
+    this.updateComment,
+    this.onReportComment,
     this.commentEvents,
     this.reactionEvents,
     this.ratingEvents,
@@ -172,6 +180,9 @@ class _BoardPostScreenState extends State<BoardPostScreen> {
           fetchComments: widget.fetchComments,
           addComment: widget.addComment,
           deleteComment: widget.deleteComment,
+          addReply: widget.addReply,
+          updateComment: widget.updateComment,
+          onReportComment: widget.onReportComment,
           commentEvents: widget.commentEvents,
           reactionEvents: widget.reactionEvents,
           ratingEvents: widget.ratingEvents,

@@ -18,6 +18,8 @@ import '../features/board/comments/comment.dart';
 import '../features/board/list/cursor_page.dart';
 import '../features/board/media/post_attachment.dart';
 import '../features/board/post/post.dart';
+import '../features/board/post/post_media_cleanup.dart';
+import '../features/moderation/moderation_service.dart';
 import '../features/board/post/post_feed_state.dart';
 import '../features/board/profile/public_profile.dart';
 import '../features/board/ratings/rating.dart';
@@ -70,6 +72,11 @@ class AppDependencies {
   /// deep link; only tests inject the in-memory fake.
   final TelegramVerificationState telegramVerification;
 
+  /// P43 staff moderation and user-safety calls (RPC only; null when a host
+  /// or widget test did not inject one). The console stays behind
+  /// [StaffGate], and every call is re-authorised on the server.
+  final ModerationService? moderation;
+
   AppDependencies({
     this.client,
     required this.auth,
@@ -77,6 +84,7 @@ class AppDependencies {
     required this.graphql,
     required this.phoneState,
     required this.telegramVerification,
+    this.moderation,
   }) {
     telegramVerification.bindAuth(auth);
   }
@@ -104,6 +112,7 @@ class AppDependencies {
       ),
       // P41: phone verification through Telegram contact sharing. The bot
       // username and token live only in hosted Edge Function secrets.
+      moderation: SupabaseModerationService(client),
       telegramVerification: TelegramVerificationState(
         client: SupabaseTelegramVerificationClient(supabase: client),
         openLink: (String url) async {
@@ -354,6 +363,120 @@ class AppDependencies {
         .single()
         .timeout(const Duration(seconds: 15));
     return Post.fromMap(Map<String, dynamic>.from(row as Map));
+  }
+
+  /// P43: updates the body of an own post and returns the hydrated row.
+  ///
+  /// `edited_at` is never sent: the server trigger stamps it only when the
+  /// content actually changed.
+  Future<Post> updateBoardPost({
+    required String postId,
+    required String body,
+  }) async {
+    final Object row = await _backend
+        .from('posts')
+        .update(<String, dynamic>{'body': body.trim()})
+        .eq('id', postId)
+        .select(_postSelect)
+        .single()
+        .timeout(const Duration(seconds: 15));
+    final List<Post> hydrated = await _hydratePosts(<Object?>[row]);
+    return hydrated.single;
+  }
+
+  /// P43: inserts an attachment row at an explicit position.
+  Future<PostAttachment> insertBoardAttachmentAt({
+    required PostAttachment row,
+    required int position,
+  }) async {
+    final Object inserted = await _backend
+        .from('post_attachments')
+        .insert(<String, dynamic>{...row.toInsertMap(), 'position': position})
+        .select()
+        .single()
+        .timeout(const Duration(seconds: 15));
+    return PostAttachment.fromMap(Map<String, dynamic>.from(inserted as Map));
+  }
+
+  /// P43: atomically reorders one post's attachments (ownership-checked RPC).
+  Future<void> reorderBoardAttachments({
+    required String postId,
+    required List<String> attachmentIds,
+  }) {
+    return _backend
+        .rpc(
+          'reorder_post_attachments',
+          params: <String, dynamic>{
+            'p_post_id': postId,
+            'p_ids': attachmentIds,
+          },
+        )
+        .timeout(const Duration(seconds: 15));
+  }
+
+  /// P43: writes a retryable Storage cleanup row before a post is deleted.
+  Future<PostMediaCleanup> enqueueBoardMediaCleanup(
+    PostMediaCleanup row,
+  ) async {
+    final Object stored = await _backend
+        .from('post_media_cleanup')
+        .upsert(row.toInsertMap(), onConflict: 'owner_id,post_id,storage_path')
+        .select()
+        .single()
+        .timeout(const Duration(seconds: 15));
+    return PostMediaCleanup.fromMap(Map<String, dynamic>.from(stored as Map));
+  }
+
+  /// P43: pending Storage deletes for the signed-in owner.
+  Future<List<PostMediaCleanup>> fetchPendingBoardMediaCleanup() async {
+    final Object rows = await _backend
+        .from('post_media_cleanup')
+        .select()
+        .eq('status', 'pending')
+        .order('created_at')
+        .timeout(const Duration(seconds: 15));
+    return <PostMediaCleanup>[
+      for (final Object? row in (rows as List<Object?>))
+        PostMediaCleanup.fromMap(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
+
+  /// P43: moves a cleanup row from pending to done (or records a failure).
+  Future<void> updateBoardMediaCleanup({
+    required String cleanupId,
+    required MediaCleanupStatus status,
+    int attemptsDelta = 0,
+    String? lastError,
+  }) async {
+    final Object? current = await _backend
+        .from('post_media_cleanup')
+        .select('attempts')
+        .eq('id', cleanupId)
+        .maybeSingle()
+        .timeout(const Duration(seconds: 15));
+    final int attempts =
+        ((current as Map<String, dynamic>?)?['attempts'] as num?)?.toInt() ?? 0;
+    await _backend
+        .from('post_media_cleanup')
+        .update(<String, dynamic>{
+          'status': status.dbValue,
+          'attempts': attempts + attemptsDelta,
+          'last_error': ?lastError,
+        })
+        .eq('id', cleanupId)
+        .timeout(const Duration(seconds: 15));
+  }
+
+  /// P43: true when the post row still exists (cleanup decides whether the
+  /// queued object is an orphan or belongs to a post that failed to delete).
+  Future<bool> boardPostExists(String postId) async {
+    final Object? row = await _backend
+        .from('posts')
+        .select('id')
+        .eq('id', postId)
+        .maybeSingle()
+        .timeout(const Duration(seconds: 15));
+    return row != null;
   }
 
   /// Uploads board image bytes to the owned `post-media` path.
@@ -654,6 +777,47 @@ class AppDependencies {
     final row = await _backend
         .from('post_comments')
         .insert(draft.toInsertMap())
+        .select()
+        .single()
+        .timeout(const Duration(seconds: 15));
+    return Comment.fromMap(Map<String, dynamic>.from(row as Map));
+  }
+
+  /// P43: authenticated reply insert (one level; the trigger rejects a reply
+  /// to a reply and a parent on another post).
+  Future<Comment> addCommentReplyRow({
+    required String postId,
+    required String userId,
+    required String body,
+    required String parentCommentId,
+  }) async {
+    final Comment draft = Comment.draft(
+      postId: postId,
+      userId: userId,
+      body: body,
+      parentCommentId: parentCommentId,
+    );
+    final row = await _backend
+        .from('post_comments')
+        .insert(draft.toInsertMap())
+        .select()
+        .single()
+        .timeout(const Duration(seconds: 15));
+    return Comment.fromMap(Map<String, dynamic>.from(row as Map));
+  }
+
+  /// P43: rewrites the body of an own comment and returns the stored row.
+  ///
+  /// `edited_at` is never sent; the server trigger stamps it.
+  Future<Comment> updateCommentRow({
+    required String commentId,
+    required String body,
+  }) async {
+    final Object row = await _backend
+        .from('post_comments')
+        // `edited_at` is server-stamped, so it is deliberately absent here.
+        .update(<String, dynamic>{'body': body.trim()})
+        .eq('id', commentId)
         .select()
         .single()
         .timeout(const Duration(seconds: 15));

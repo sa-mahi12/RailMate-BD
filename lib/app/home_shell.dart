@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -10,9 +11,12 @@ import '../features/board/comments/comment_subscription.dart';
 import '../features/board/media/attachment_view.dart';
 import '../features/board/moderation/report_dialog.dart';
 import '../features/board/post/post.dart';
+import '../features/board/post/post_delete.dart';
 import '../features/board/post/post_feed_realtime.dart';
 import '../features/board/post/post_feed_state.dart';
 import '../features/board/post/feed_screen.dart';
+import '../features/moderation/moderation.dart';
+import 'board_edit_host.dart';
 import '../features/board/post/post_screen.dart';
 import '../features/board/profile/public_profile_screen.dart';
 import '../features/board/ratings/rating_realtime.dart';
@@ -127,6 +131,15 @@ class _HomeShellState extends State<HomeShell> {
     _subscribeReactionRealtime();
     _subscribeRatingRealtime();
     _subscribeAttachmentRealtime();
+    // P43: retry Storage deletes that a previous session could not confirm.
+    // Best-effort and silent: the My-posts screen still shows a pending banner
+    // if a row remains, so nothing is claimed as deleted.
+    if (widget.dependencies.client != null) {
+      unawaited(
+        retryOwnMediaCleanup(widget.dependencies)
+            .catchError((_) => const MediaCleanupRetryResult()),
+      );
+    }
   }
 
   /// Subscribes to `postgres_changes` on `public.posts` so inserts, updates
@@ -249,7 +262,12 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  /// P42: report a post (one report per reporter; own row only).
+  /// P43: report a post into the unified moderation queue.
+  ///
+  /// When the moderation service is wired the sheet submits through
+  /// `submit_report` (server-validated target + reason) and the client never
+  /// writes the queue itself. Without it the P42 reporter table is still used,
+  /// so an older host keeps working.
   Future<void> _reportPost(Post post) async {
     final String? id = post.id;
     final String? uid = _uid;
@@ -258,14 +276,21 @@ class _HomeShellState extends State<HomeShell> {
       _notice('Sign in to report a post.');
       return;
     }
+    final ModerationService? moderation = widget.dependencies.moderation;
     final ReportDraft? draft = await showBoardReportDialog(
       context,
       target: ReportTarget.post,
       targetLabel: post.body.length > 120
           ? '${post.body.substring(0, 120)}…'
           : post.body,
+      targetId: id,
+      submitter: moderation?.submitReport,
     );
     if (draft == null) return;
+    if (moderation != null) {
+      _notice('Report sent. Thank you.');
+      return;
+    }
     try {
       await widget.dependencies.reportBoardPost(
         postId: id,
@@ -281,7 +306,33 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  /// P42: report a public profile (never yourself).
+  /// P43: report one comment into the unified moderation queue.
+  ///
+  /// The reply/thread author is the target author; the comment id is the
+  /// target. A report never hides the comment by itself.
+  Future<void> _reportComment(String commentId) async {
+    final String? uid = _uid;
+    if (uid == null) {
+      _notice('Sign in to report a comment.');
+      return;
+    }
+    final ModerationService? moderation = widget.dependencies.moderation;
+    final ReportDraft? draft = await showBoardReportDialog(
+      context,
+      target: ReportTarget.comment,
+      targetLabel: 'this comment',
+      targetId: commentId,
+      submitter: moderation?.submitReport,
+    );
+    if (draft == null) return;
+    if (moderation != null) {
+      _notice('Report sent. Thank you.');
+      return;
+    }
+    _notice('Reporting needs the moderation service. Try again later.');
+  }
+
+  /// P43: report a public profile into the unified moderation queue.
   Future<void> _reportProfile(String userId, String label) async {
     final String? uid = _uid;
     if (uid == null) {
@@ -289,12 +340,19 @@ class _HomeShellState extends State<HomeShell> {
       return;
     }
     if (uid == userId) return;
+    final ModerationService? moderation = widget.dependencies.moderation;
     final ReportDraft? draft = await showBoardReportDialog(
       context,
       target: ReportTarget.user,
       targetLabel: label,
+      targetId: userId,
+      submitter: moderation?.submitReport,
     );
     if (draft == null) return;
+    if (moderation != null) {
+      _notice('Report sent. Thank you.');
+      return;
+    }
     try {
       await widget.dependencies.reportBoardUser(
         reportedUserId: userId,
@@ -315,10 +373,47 @@ class _HomeShellState extends State<HomeShell> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// P43: opens the staff console. Every capability is re-checked on the
+  /// server; this stack is only navigation, so a non-staff account lands on
+  /// the neutral "Not available" gate and sees no queue.
+  void _openModeration(BuildContext host, ModerationService moderation) {
+    void openCase(BuildContext from, String caseId) {
+      Navigator.of(from).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ModerationCaseScreen(service: moderation, caseId: caseId),
+        ),
+      );
+    }
+
+    Navigator.of(host).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext consoleContext) => ModerationOverviewScreen(
+          service: moderation,
+          onOpenQueue: () => Navigator.of(consoleContext).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ModerationQueueScreen(
+                service: moderation,
+                onOpenCase: (String id) => openCase(consoleContext, id),
+              ),
+            ),
+          ),
+          onOpenAudit: () => Navigator.of(consoleContext).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ModerationAuditScreen(service: moderation),
+            ),
+          ),
+          onOpenCase: (String id) => openCase(consoleContext, id),
+        ),
+      ),
+    );
+  }
+
   /// P42: opens the author's public profile inside the Board tab.
   void _openProfile(Post post) {
     final String authorId = post.userId;
     if (authorId.isEmpty) return;
+    final ModerationService? moderation = widget.dependencies.moderation;
     _keys[2].currentState?.push(
       MaterialPageRoute<void>(
         builder: (_) => PublicProfileScreen(
@@ -331,6 +426,14 @@ class _HomeShellState extends State<HomeShell> {
           onReportProfile: () =>
               _reportProfile(authorId, post.author?.label ?? 'This traveller'),
           onOpenPost: (Post tapped) => _openPost(tapped.id ?? ''),
+          safetyBar: moderation == null || _uid == null || _uid == authorId
+              ? null
+              : ProfileSafetyBar(
+                  service: moderation,
+                  targetUserId: authorId,
+                  currentUserId: _uid!,
+                  targetLabel: post.author?.label ?? 'this traveller',
+                ),
         ),
       ),
     );
@@ -358,6 +461,9 @@ class _HomeShellState extends State<HomeShell> {
           fetchComments: widget.dependencies.fetchComments,
           addComment: widget.dependencies.addCommentRow,
           deleteComment: widget.dependencies.deleteCommentRow,
+          addReply: widget.dependencies.addCommentReplyRow,
+          updateComment: widget.dependencies.updateCommentRow,
+          onReportComment: _reportComment,
           commentEvents: _commentEvents?.stream,
           reactionEvents: _reactionEvents?.stream,
           ratingEvents: _ratingEvents?.stream,
@@ -836,6 +942,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final String? uid = _uid;
+    final ModerationService? moderation = widget.dependencies.moderation;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) => _onBack(didPop),
@@ -880,9 +987,10 @@ class _HomeShellState extends State<HomeShell> {
                   onOpenOfficialTimetable: () {
                     _keys[0].currentState?.push(
                       MaterialPageRoute<void>(
-                        builder: (BuildContext context) => OfficialTimetableScreen(
-                          repository: _officialTimetable,
-                        ),
+                        builder: (BuildContext context) =>
+                            OfficialTimetableScreen(
+                              repository: _officialTimetable,
+                            ),
                       ),
                     );
                   },
@@ -930,6 +1038,9 @@ class _HomeShellState extends State<HomeShell> {
                   fetchComments: widget.dependencies.fetchComments,
                   addComment: widget.dependencies.addCommentRow,
                   deleteComment: widget.dependencies.deleteCommentRow,
+                  addReply: widget.dependencies.addCommentReplyRow,
+                  updateComment: widget.dependencies.updateCommentRow,
+                  onReportComment: _reportComment,
                   // Cross-client live board: same-table channels mapped in
                   // initState; null when no client (tests/unwired hosts).
                   commentEvents: _commentEvents?.stream,
@@ -949,6 +1060,39 @@ class _HomeShellState extends State<HomeShell> {
                       arguments: BoardComposeRouteArgs(userId: uid),
                     );
                   },
+                  onOpenMyPosts: uid == null
+                      ? null
+                      : () {
+                          final BuildContext? context = _keys[2].currentContext;
+                          if (context == null) {
+                            return;
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext routeContext) =>
+                                  buildMyPostsScreen(
+                                    dependencies: widget.dependencies,
+                                    userId: uid,
+                                    copyText: (String text) async {
+                                      await Clipboard.setData(
+                                        ClipboardData(text: text),
+                                      );
+                                      return true;
+                                    },
+                                    onOpenPost: (Post post) =>
+                                        _openPost(post.id ?? ''),
+                                    onEditPost: (Post post) {
+                                      openBoardEditor(
+                                        routeContext,
+                                        post: post,
+                                        userId: uid,
+                                        dependencies: widget.dependencies,
+                                      );
+                                    },
+                                  ),
+                            ),
+                          );
+                        },
                 ),
               ),
             ),
@@ -963,6 +1107,33 @@ class _HomeShellState extends State<HomeShell> {
                 root: ProfileScreen(
                   auth: widget.dependencies.auth,
                   telegram: widget.dependencies.telegramVerification,
+                  onOpenMyReports: moderation == null
+                      ? null
+                      : () {
+                          _keys[3].currentState?.push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  MyReportsScreen(service: moderation),
+                            ),
+                          );
+                        },
+                  onOpenBlockedUsers: moderation == null
+                      ? null
+                      : () {
+                          _keys[3].currentState?.push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  BlockedUsersScreen(service: moderation),
+                            ),
+                          );
+                        },
+                  onOpenModeration: moderation == null
+                      ? null
+                      : () {
+                          final BuildContext? host = _keys[3].currentContext;
+                          if (host == null) return;
+                          _openModeration(host, moderation);
+                        },
                 ),
               ),
             ),
