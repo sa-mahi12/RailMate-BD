@@ -64,17 +64,6 @@ void main() {
         throwsArgumentError,
       );
     });
-
-    test('public URL is the world-readable Storage object path', () {
-      expect(
-        attachmentPublicUrl(
-          supabaseUrl: 'https://example.supabase.co/',
-          storagePath: '/uid/post/a.jpg',
-        ),
-        'https://example.supabase.co/storage/v1/object/public/'
-        'post-media/uid/post/a.jpg',
-      );
-    });
   });
 
   group('external links', () {

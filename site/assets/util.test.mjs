@@ -6,19 +6,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  absoluteSignedUrl,
   authorIdentity,
   authorLabel,
   embedUrlFor,
   formatBytes,
   initialsFor,
   isUuid,
+  liveMediaUrl,
   postPermalink,
   profilePermalink,
   providerFor,
   ratingLabel,
   relativeTime,
   safeExternalUrl,
-  storagePublicUrl,
   videoIdFor,
 } from './util.js';
 
@@ -79,13 +80,34 @@ test('permalinks encode the id and never double slashes', () => {
   assert.equal(profilePermalink(base, 'a b'), `${base}/profile.html?id=a%20b`);
 });
 
-test('storagePublicUrl builds the public object URL', () => {
+test('absoluteSignedUrl joins the signed path to the project URL', () => {
   assert.equal(
-    storagePublicUrl('https://x.supabase.co/', 'uid/post/a.jpg'),
-    'https://x.supabase.co/storage/v1/object/public/post-media/uid/post/a.jpg',
+    absoluteSignedUrl('https://x.supabase.co/', '/object/sign/post-media/uid/a.jpg?token=t'),
+    'https://x.supabase.co/object/sign/post-media/uid/a.jpg?token=t',
   );
-  assert.equal(storagePublicUrl('', 'a.jpg'), null);
-  assert.equal(storagePublicUrl('https://x.supabase.co', ''), null);
+  assert.equal(
+    absoluteSignedUrl('https://x.supabase.co', 'object/sign/post-media/uid/a.jpg?token=t'),
+    'https://x.supabase.co/object/sign/post-media/uid/a.jpg?token=t',
+  );
+  assert.equal(
+    absoluteSignedUrl('https://x.supabase.co', 'https://cdn.test/a.jpg?token=t'),
+    'https://cdn.test/a.jpg?token=t',
+  );
+  assert.equal(absoluteSignedUrl('', '/object/sign/a.jpg'), null);
+  assert.equal(absoluteSignedUrl('https://x.supabase.co', '  '), null);
+});
+
+test('liveMediaUrl refuses expired or malformed entries', () => {
+  const now = 1_000_000;
+  assert.equal(
+    liveMediaUrl({ url: 'https://x.test/a.jpg', expiresAt: now + 1 }, now),
+    'https://x.test/a.jpg',
+  );
+  assert.equal(liveMediaUrl({ url: 'https://x.test/a.jpg', expiresAt: now }, now), null);
+  assert.equal(liveMediaUrl({ url: 'https://x.test/a.jpg', expiresAt: now - 1 }, now), null);
+  assert.equal(liveMediaUrl({ url: '', expiresAt: now + 1 }, now), null);
+  assert.equal(liveMediaUrl(null, now), null);
+  assert.equal(liveMediaUrl({ url: 'https://x.test/a.jpg' }, now), null);
 });
 
 test('author helpers show public identity only', () => {

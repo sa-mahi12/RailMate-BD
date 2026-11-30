@@ -78,7 +78,7 @@ class BoardFeedScreen extends StatelessWidget {
 
   /// Resolves a stored `posts.image_path` into a display URL.
   /// Production wiring closes over the hosted Supabase URL
-  /// (`(path) => postImageUrl(supabaseUrl: url, imagePath: path)`).
+  /// (`(path) => signedMediaUrls.urlFor(path)`; P43 signs `post-media`).
   /// Null keeps the badge fallback (never a broken image).
   final ResolveBoardImageUrl? imageUrlFor;
 

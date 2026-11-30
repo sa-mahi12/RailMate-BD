@@ -11,6 +11,7 @@
 //   * provider embeds load only after an explicit click, in a sandboxed frame.
 
 import {
+  absoluteSignedUrl,
   authorIdentity,
   authorLabel,
   embedUrlFor,
@@ -22,9 +23,9 @@ import {
   profilePermalink,
   providerFor,
   ratingLabel,
+  liveMediaUrl,
   relativeTime,
   safeExternalUrl,
-  storagePublicUrl,
 } from './util.js';
 
 const cfg = window.RAILMATE_CONFIG || {};
@@ -38,7 +39,14 @@ const state = {
   timer: null,
   authors: new Map(),
   stats: new Map(),
+  // object path -> { url, expiresAt }. `post-media` is private since P43, so a
+  // display URL only exists as a short-lived signature.
+  mediaUrls: new Map(),
 };
+
+/** Requested signature lifetime and the shorter reuse window for this page. */
+const MEDIA_EXPIRY_SECONDS = 600;
+const MEDIA_REUSE_MS = 9 * 60 * 1000;
 
 // ---------------------------------------------------------------- utilities
 
@@ -148,6 +156,64 @@ async function loadStats(postIds) {
 
 // ---------------------------------------------------------------- rendering
 
+/**
+ * Signs every `post-media` object path the given posts display.
+ *
+ * Minting a signature is an RLS-checked read of `storage.objects`, so the
+ * server refuses a hidden or removed post's media: that path simply gets no
+ * URL and its tile is skipped. Failures are non-fatal - the text of the post
+ * still renders.
+ */
+async function loadMediaUrls(posts) {
+  const now = Date.now();
+  const paths = [];
+  const seen = new Set();
+  const add = (raw) => {
+    const path = String(raw ?? '').trim().replace(/^\/+/, '');
+    if (!path || seen.has(path)) return;
+    const cached = state.mediaUrls.get(path);
+    if (liveMediaUrl(cached, now)) return;
+    seen.add(path);
+    paths.push(path);
+  };
+  for (const post of posts || []) {
+    add(post.image_path);
+    for (const att of Array.isArray(post.post_attachments) ? post.post_attachments : []) {
+      add(att.storage_path);
+    }
+  }
+  if (!paths.length) return;
+  try {
+    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/post-media`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ expiresIn: MEDIA_EXPIRY_SECONDS, paths }),
+    });
+    if (!response.ok) return;
+    const rows = await response.json();
+    const expiresAt = Date.now() + MEDIA_REUSE_MS;
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const path = String(row && row.path ? row.path : '');
+      const url = absoluteSignedUrl(SUPABASE_URL, row && row.signedURL);
+      if (!path || !url) continue;
+      state.mediaUrls.set(path, { url, expiresAt });
+    }
+  } catch {
+    // Offline or blocked: cards render without photos, never with dead links.
+  }
+}
+
+/** Signed URL for one object path, or null when it is not resolved yet. */
+function mediaUrlFor(raw) {
+  const path = String(raw ?? '').trim().replace(/^\/+/, '');
+  if (!path) return null;
+  return liveMediaUrl(state.mediaUrls.get(path));
+}
+
 function imageTile(url, name) {
   const link = el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: name });
   const img = el('img', { src: url, alt: name, loading: 'lazy', decoding: 'async' });
@@ -167,6 +233,12 @@ function imageTile(url, name) {
 
 function attachmentNode(att) {
   const kind = String(att.kind || 'file');
+  if (kind === 'image') {
+    const url = mediaUrlFor(att.storage_path);
+    // No signature yet (or the post is hidden): show no broken tile.
+    if (!url) return null;
+    return imageTile(url, 'Attached photo');
+  }
   if (kind === 'link') {
     const raw = safeExternalUrl(att.external_url);
     if (!raw) {
@@ -208,7 +280,9 @@ function attachmentNode(att) {
     ]);
   }
 
-  const url = storagePublicUrl(SUPABASE_URL, att.storage_path);
+  // Video/file attachments are signed the same way as images; an unsigned path
+  // is either hidden or not loaded yet, and never becomes a dead link.
+  const url = mediaUrlFor(att.storage_path);
   const name = String(att.original_filename || 'Attachment');
   const size = formatBytes(att.file_size_bytes);
   if (!url) {
@@ -245,13 +319,19 @@ function attachmentsNode(post) {
   const others = list.filter((a) => a.kind !== 'image');
   if (images.length) {
     const grid = el('div', { class: 'image-grid' });
-    for (const image of images) grid.append(attachmentNode(image));
-    box.append(grid);
+    for (const image of images) {
+      const tile = attachmentNode(image);
+      if (tile) grid.append(tile);
+    }
+    if (grid.childNodes.length) box.append(grid);
   }
-  for (const other of others) box.append(attachmentNode(other));
+  for (const other of others) {
+    const node = attachmentNode(other);
+    if (node) box.append(node);
+  }
   // Legacy single-image rows stay visible until the backfill covers them.
   if (!list.length && post.image_path) {
-    const url = storagePublicUrl(SUPABASE_URL, post.image_path);
+    const url = mediaUrlFor(post.image_path);
     if (url) {
       const grid = el('div', { class: 'image-grid' });
       grid.append(imageTile(url, 'Attached photo'));
@@ -328,6 +408,7 @@ async function renderFeed() {
   });
   await loadAuthors(posts.map((p) => p.user_id));
   await loadStats(posts.map((p) => p.id));
+  await loadMediaUrls(posts);
   clear(list);
   if (!posts.length) {
     list.append(el('div', { class: 'status', text: 'No posts yet. Share the first station tip from the RailMate BD app.' }));
@@ -358,6 +439,7 @@ async function renderPost() {
   }
   await loadAuthors([post.user_id]);
   await loadStats([post.id]);
+  await loadMediaUrls([post]);
   document.title = `${authorLabel(state.authors.get(post.user_id))} on RailMate BD`;
   clear(host);
   host.append(postCard(post));
@@ -433,6 +515,7 @@ async function renderProfile() {
     limit: 50,
   });
   await loadStats(posts.map((p) => p.id));
+  await loadMediaUrls(posts);
   clear(postsHost);
   if (!posts.length) {
     postsHost.append(el('div', { class: 'status', text: 'No public posts yet.' }));

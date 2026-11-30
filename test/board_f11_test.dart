@@ -17,30 +17,6 @@ Post _row(String id, String body, {String? imagePath}) => Post(
 );
 
 void main() {
-  group('F11 image URL helper (public bucket, no signed URLs)', () {
-    test('shapes the public storage URL', () {
-      expect(
-        postImageUrl(supabaseUrl: _supabaseUrl, imagePath: 'uid1/abc.jpg'),
-        '$_supabaseUrl/storage/v1/object/public/post-media/uid1/abc.jpg',
-      );
-    });
-
-    test('trims duplicate slashes', () {
-      expect(
-        postImageUrl(supabaseUrl: '$_supabaseUrl/', imagePath: '/uid1/abc.jpg'),
-        '$_supabaseUrl/storage/v1/object/public/post-media/uid1/abc.jpg',
-      );
-    });
-
-    test('null/empty/blank inputs resolve to null (no image widget)', () {
-      expect(postImageUrl(supabaseUrl: _supabaseUrl, imagePath: null), isNull);
-      expect(postImageUrl(supabaseUrl: _supabaseUrl, imagePath: ''), isNull);
-      expect(postImageUrl(supabaseUrl: _supabaseUrl, imagePath: '  '), isNull);
-      expect(postImageUrl(supabaseUrl: _supabaseUrl, imagePath: '///'), isNull);
-      expect(postImageUrl(supabaseUrl: '  ', imagePath: 'uid1/a.jpg'), isNull);
-    });
-  });
-
   group('F11 feed rows render', () {
     testWidgets('text rows render bodies; empty shows genuine empty state', (
       tester,
@@ -71,8 +47,12 @@ void main() {
         MaterialApp(
           home: BoardFeedScreen(
             feed: feed,
+            // P43: the bucket is private, so the resolver answers with a
+            // signed URL. A fake is enough here - this test pins the widget
+            // seam, not the signature.
             imageUrlFor: (path) =>
-                postImageUrl(supabaseUrl: _supabaseUrl, imagePath: path),
+                '$_supabaseUrl/storage/v1/object/sign/'
+                'post-media/$path?token=fake',
           ),
         ),
       );

@@ -131,12 +131,37 @@ export function relativeTime(value, now = Date.now()) {
   return formatDate(value).split(',')[0];
 }
 
-/** Public Storage URL for one object path (bucket is world-readable). */
-export function storagePublicUrl(supabaseUrl, path) {
+/**
+ * Absolute URL for a signed `post-media` object.
+ *
+ * P43 made the bucket private
+ * (`20261126000004_p43_post_media_visibility`), so the `/object/public/...`
+ * form no longer resolves. Storage answers a sign request with a relative
+ * `signedURL` (`/object/sign/post-media/<path>?token=...`); this joins it to
+ * the project URL. Pure: no fetch, no clock.
+ */
+export function absoluteSignedUrl(supabaseUrl, signedPath) {
   const base = String(supabaseUrl ?? '').replace(/\/+$/, '');
-  const clean = String(path ?? '').replace(/^\/+/, '');
-  if (!base || !clean) return null;
-  return `${base}/storage/v1/object/public/post-media/${clean}`;
+  const path = String(signedPath ?? '').trim();
+  if (!base || !path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${base}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
+/**
+ * URL from a cached media entry, or null once it has expired.
+ *
+ * `entry` is `{ url, expiresAt }` (epoch ms) as stored by the page. Expired
+ * entries are dropped, so a hidden post's signature is never reused past its
+ * lifetime and a stale tile degrades to "Photo unavailable".
+ */
+export function liveMediaUrl(entry, now = Date.now()) {
+  if (!entry) return null;
+  const url = String(entry.url ?? '').trim();
+  const expiresAt = Number(entry.expiresAt ?? 0);
+  if (!url || !Number.isFinite(expiresAt)) return null;
+  if (expiresAt <= Number(now)) return null;
+  return url;
 }
 
 /** Display name for a public author card, never a private field. */

@@ -1,28 +1,33 @@
 # P43 database gate — owner approval packet
 
-Status: **DRAFT / NOT APPLIED.** Production Supabase (`psuzlyingfmstnyfvlnj`) is
-frozen for P43 (`D-021`). Nothing in this packet has been run against the hosted
-project, a staging project or a local database. No DDL, DML, Storage, auth,
-policy, Realtime, Edge Function or secret change has been made.
+Status: **DRAFT / NOT APPLIED.** Owner approved the set on 2026-11-30; the apply
+is waiting on a working credential (`SUPABASE_ACCESS_TOKEN` + DB password, or the
+Management API token used for the P42 apply). Nothing in this packet has been run
+against the hosted project, a staging project or a local database. No DDL, DML,
+Storage, auth, policy, Realtime, Edge Function or secret change has been made.
 
 This document exists so the owner can approve or reject one exact, reviewable
 set of migrations instead of approving a vague "update the database".
 
-## 1. The three migrations, in apply order
+## 1. The four migrations, in apply order
 
-All three are additive drafts under `supabase/migrations/`. Apply in this order:
-the comment and post migrations add columns the moderation migration's guards
-and policies expect to exist.
+All four are drafts under `supabase/migrations/`. Apply in this order: the
+comment and post migrations add columns the moderation migration's guards and
+policies expect to exist, and the media migration must land **after** the signing
+app + site are deployed (otherwise existing clients keep requesting the dead
+`/object/public/...` form and see no images until their next update).
 
 | # | File | Adds |
 | --- | --- | --- |
 | 1 | `20261126000001_p43_comments_threading.sql` | `post_comments.edited_at`, `post_comments.parent_comment_id`, one-level reply trigger, edit stamp trigger, `comments_update_own` policy, `update` grant |
 | 2 | `20261126000002_p43_post_editing.sql` | `posts.edited_at` + insert/update guards, `post_attachments.position` + sync trigger, owner-only `post_media_cleanup` table, `reorder_post_attachments` RPC |
 | 3 | `20261126000003_p43_moderation_console.sql` | `staff_roles`, `staff_capabilities`, `moderation_cases`, `moderation_reports`, `moderation_actions`, `user_sanctions`, `user_blocks`; `visibility`/`moderated_at`/`moderated_by` on posts and comments; 15 RPCs; tightened read/insert policies and the two public views |
+| 4 | `20261126000004_p43_post_media_visibility.sql` | `post-media` becomes a **private** bucket; `post_media_visible(name)` definer helper; `post_media_read` policy gated on it (signed URLs only); index on `post_attachments.storage_path` |
 
 Every migration file carries its own manual rollback block, commented out at the
 bottom of the file. The rollback restores the pre-P43 shape exactly, including
-the P42 policies (`using (true)` for reads) and the P42 views.
+the P42 policies (`using (true)` for reads), the P42 views and the public
+`post-media` bucket flag.
 
 ## 2. New database objects
 
@@ -92,6 +97,15 @@ Two behaviour changes the owner should expect, both intended:
 2. Reads and inserts consult `is_blocked`, so a blocked pair does not see each
    other's posts/comments and cannot comment on each other's posts.
 
+### Migration 4 objects (Storage)
+
+| Object | Kind | Notes |
+| --- | --- | --- |
+| `public.post_media_visible(p_name text)` | function, `security definer`, `search_path ''`, stable | Object name -> `post_attachments.storage_path` (or legacy `posts.image_path`) -> `posts.visibility = 'visible' or owner`. Grants: `execute` to `anon`, `authenticated`; revoked from `public` |
+| `post_attachments_storage_path_visible_idx` | partial index | Keeps the per-object policy check cheap |
+| `post_media_read` (on `storage.objects`) | policy, replaced | `bucket_id = 'post-media' and public.post_media_visible(name)`; replaces the blanket `bucket_id` check |
+| `storage.buckets.public` for `post-media` | data flag | Set to `false`; the upload (`post_media_upload_own`) and delete (`post_media_delete_own`) policies are **not** touched |
+
 ### Views
 
 `public_profile_cards` and `public_post_stats` are recreated with the **same
@@ -100,7 +114,10 @@ is unchanged so the published site keeps working.
 
 ## 3. Data impact
 
-- **No row is rewritten or deleted** by any of the three migrations.
+- **No row is rewritten or deleted** by any of the four migrations.
+- Migration 4 flips one bucket flag (`storage.buckets.public = false` for
+  `post-media`). No object is moved, renamed or deleted, so nothing becomes
+  unrecoverable: the rollback flips the flag back and stored bytes are intact.
 - Existing rows get `visibility = 'visible'` and `position = 0` from defaults,
   then `position` mirrors `display_order`.
 - The tables `staff_roles` and `staff_capabilities` are empty after apply. This
@@ -161,11 +178,16 @@ section is idempotent.
 | Delete a staff auth user with audit history | Refused (`ON DELETE RESTRICT`) — intended |
 | `block_user` then read the blocked author's posts | Blocked author's rows hidden in both directions |
 | Existing P42 posts/comments still render | Visible, unchanged ordering |
+| `anon` GET `/storage/v1/object/public/post-media/<path>` | Refused (bucket private) |
+| `anon` POST `/storage/v1/object/sign/post-media` with a visible post's path | Returns `signedURL`; the object loads with it |
+| Same sign call with a hidden post's path | That path is absent/failed; nothing loads |
+| App feed + site feed images | Load through signed URLs; `edited_at` still renders the "Edited" marker |
 
 ## 7. What is NOT in this gate
 
-- No Edge Function deploy, no secret change, no auth provider change, no Storage
-  bucket/policy change, no Realtime publication change.
+- No Edge Function deploy, no secret change, no auth provider change, no
+  Realtime publication change. The only Storage change is file 4's bucket flag
+  plus its SELECT policy - no object is moved or deleted.
 - No data backfill and no role-management API.
 - No release. `v1.0.0+29` is preserved; a new build requires its own approval
   and the Android release runbook.
@@ -173,7 +195,7 @@ section is idempotent.
 ## 8. Open risks the owner should weigh
 
 1. **The SQL has never been executed.** No hosted or local Postgres was
-   permitted, so the three drafts are reviewed text, not a proven run. Expect a
+   permitted, so the four drafts are reviewed text, not a proven run. Expect a
    staging pass; the rollback blocks make a failed apply recoverable.
 2. **Policy replacements are tightenings.** If any existing client path relied on
    reading a non-`visible` row (nothing should), it will now return nothing.

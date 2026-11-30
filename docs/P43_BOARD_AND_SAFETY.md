@@ -74,14 +74,40 @@ Deliberate limits:
 - Historic P42 reports are not backfilled into the unified queue. The backfill is
   a commented, inert block in migration 3 and the UI states the gap.
 
-## 4. Known security limitation: Storage URLs
+## 4. Storage URLs: closed by migration 4 (signed URLs)
 
-Hiding a post removes it from **API and view reads**, not from the bucket. Any
-reader who already has a `post-media` object URL can still load that object,
-because the bucket's read policy is unchanged in P43. Closing this needs a
-separate Storage decision (signed URLs with short expiry, or a policy that
-checks post visibility). It is recorded here rather than quietly claimed as
-solved.
+The P42 gap was that hiding a post removed it from API and view reads but not
+from the bucket: one `post-media` object URL kept working forever. P43 closes
+that with `supabase/migrations/20261126000004_p43_post_media_visibility.sql`:
+
+| Before | After |
+| --- | --- |
+| `post-media` public bucket, `/object/public/post-media/<path>` | private bucket; that form returns 404/400 for every object |
+| Anyone with the URL loads the photo, forever | Display URL is a signature from `/object/sign/post-media`, requested with `expiresIn: 600` |
+| Hide/remove only closed the API rows | Minting a signature is an RLS read of `storage.objects`, gated on `public.post_media_visible(name)`, so a hidden or removed post's media can no longer be signed |
+
+How the clients use it:
+
+- **App** (`lib/features/board/media/signed_media_urls.dart`): the feed, permalink
+  and profile loads sign a whole page in one `createSignedUrlsResult` call,
+  before the cards are built; `boardImageUrl`/`boardAttachmentUrl` then answer
+  from that cache. Widgets that run ahead of the batch render no image, never a
+  dead public link. Signatures are reused for 9 minutes and re-signed after
+  that.
+- **Site** (`site/assets/app.js` + `util.js`): `loadMediaUrls` batches the same
+  call for the feed, permalink and profile pages; unresolved paths fall back to
+  "Photo unavailable"/"File unavailable" text instead of a broken tile.
+- **Uploads and deletes** are untouched: paths stay `<uid>/<uuid>.<ext>` and the
+  owner-prefix policies (`post_media_upload_own`, `post_media_delete_own`) are
+  not modified.
+
+Honest residual limit: a signature that was already handed out stays valid for
+its own lifetime, so a reader who holds a signed URL from the last 10 minutes can
+still fetch that object until it expires. That is bounded and short, unlike the
+pre-P43 forever-URL; it is a property of signed URLs, not an open hole.
+
+Migration 4 is a **draft**, applied after the signing clients are deployed. It is
+part of the same owner gate packet (`docs/P43_DATABASE_GATE.md`).
 
 ## 5. What is still open
 

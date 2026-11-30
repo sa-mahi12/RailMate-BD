@@ -17,6 +17,7 @@ import '../features/auth/username/username_availability.dart';
 import '../features/board/comments/comment.dart';
 import '../features/board/list/cursor_page.dart';
 import '../features/board/media/post_attachment.dart';
+import '../features/board/media/signed_media_urls.dart';
 import '../features/board/post/post.dart';
 import '../features/board/post/post_media_cleanup.dart';
 import '../features/moderation/moderation_service.dart';
@@ -176,6 +177,52 @@ class AppDependencies {
     return backend;
   }
 
+  // ------------------------------------------------------------------
+  // Board media (P43): the `post-media` bucket is private, so display URLs
+  // are short-lived signatures rather than `/object/public/...` links.
+  // ------------------------------------------------------------------
+
+  late final SignedMediaUrls _mediaUrls = SignedMediaUrls(sign: _signPostMedia);
+
+  /// Bulk-signs object paths through the Storage API.
+  ///
+  /// Minting a signature is an RLS-checked read of `storage.objects`, so the
+  /// server itself refuses a hidden or removed post's media; a refused path is
+  /// simply absent from the result and renders as no image.
+  Future<Map<String, String>> _signPostMedia(List<String> paths) async {
+    if (paths.isEmpty) return const <String, String>{};
+    final List<SignedUrlResult> results = await _backend.storage
+        .from('post-media')
+        .createSignedUrlsResult(
+          paths,
+          SignedMediaUrls.signatureLifetime.inSeconds,
+        )
+        .timeout(const Duration(seconds: 20));
+    final Map<String, String> urls = <String, String>{};
+    for (final SignedUrlResult result in results) {
+      if (result is SignedUrlSuccess) {
+        final String url = result.signedUrl.trim();
+        if (url.isNotEmpty) urls[result.path] = url;
+      }
+    }
+    return urls;
+  }
+
+  /// Every object path a post displays: the attachment rows plus the legacy
+  /// single-image column.
+  static List<String> mediaPathsOf(Iterable<Post> posts) {
+    final List<String> paths = <String>[];
+    for (final Post post in posts) {
+      final String? legacy = post.imagePath?.trim();
+      if (legacy != null && legacy.isNotEmpty) paths.add(legacy);
+      for (final PostAttachment attachment in post.attachments) {
+        final String? path = attachment.storagePath?.trim();
+        if (path != null && path.isNotEmpty) paths.add(path);
+      }
+    }
+    return paths;
+  }
+
   /// Live seat inventory for one trip (read-only).
   SeatFetcher get seatFetcher =>
       (String tripId) => fetchTripSeats(_backend, tripId);
@@ -258,10 +305,14 @@ class AppDependencies {
           .where((String id) => id.isNotEmpty)
           .toSet(),
     );
-    return <Post>[
+    final List<Post> hydrated = <Post>[
       for (final Post post in posts)
         post.author == null ? post.withAuthor(authors[post.userId]) : post,
     ];
+    // Sign this page's media before the cards are built, so `boardImageUrl`
+    // can answer synchronously. A refused path (hidden post) is simply absent.
+    await _mediaUrls.ensure(mediaPathsOf(hydrated));
+    return hydrated;
   }
 
   /// Safe public author cards for [userIds] (never the `profiles` table).
@@ -574,15 +625,14 @@ class AppDependencies {
         .timeout(const Duration(seconds: 15));
   }
 
-  /// Public display URL for one uploaded attachment object.
-  String? boardAttachmentUrl(String? storagePath) {
-    if (storagePath == null || storagePath.isEmpty) return null;
-    final String base = AppConfigParts.current().url.replaceAll(
-      RegExp(r'/+$'),
-      '',
-    );
-    return attachmentPublicUrl(supabaseUrl: base, storagePath: storagePath);
-  }
+  /// Display URL for one uploaded attachment object, or null while unresolved.
+  ///
+  /// Same source as [boardImageUrl]: the signature the post load obtained for
+  /// this path. Video/file attachments use it too, which is why the bucket
+  /// being private does not change what the card can show - only how long the
+  /// link lives (the signature lifetime).
+  String? boardAttachmentUrl(String? storagePath) =>
+      _mediaUrls.urlFor(storagePath);
 
   /// Orphan post-row delete (RLS: own rows only).
   Future<void> deleteBoardPost(String postId) {
@@ -701,19 +751,29 @@ class AppDependencies {
         .select()
         .single()
         .timeout(const Duration(seconds: 15));
+    // The composer shows the row it just linked, so resolve its signature now
+    // instead of leaving the photo blank until the next feed load.
+    await ensureBoardImage(imagePath);
     return Post.fromMap(Map<String, dynamic>.from(row as Map));
   }
 
-  /// Public display URL for a board image (`post-media` is world-readable
-  /// per migration 20260927000004 — no signed URL needed).
-  String? boardImageUrl(String? imagePath) {
-    if (imagePath == null || imagePath.isEmpty) return null;
-    final String base = AppConfigParts.current().url.replaceAll(
-      RegExp(r'/+$'),
-      '',
-    );
-    return '$base/storage/v1/object/public/post-media/$imagePath';
-  }
+  /// Display URL for a board image, or null while it is unresolved.
+  ///
+  /// P43 made `post-media` private (`20261126000004_p43_post_media_visibility`),
+  /// so there is no public object URL any more: the value comes from
+  /// [SignedMediaUrls], filled by the load that produced the post. A hidden or
+  /// removed post's media is never signed by the server, so the card simply
+  /// shows no image - exactly the behaviour we want.
+  String? boardImageUrl(String? imagePath) => _mediaUrls.urlFor(imagePath);
+
+  /// Resolves one board image ahead of rendering (compose preview, my posts,
+  /// realtime insert) without waiting for the next feed load.
+  Future<void> ensureBoardImage(String? imagePath) =>
+      _mediaUrls.ensure(<String?>[imagePath]);
+
+  /// Drops a cached signature - after an edit, delete or moderation action.
+  void forgetBoardImage([String? imagePath]) =>
+      _mediaUrls.invalidate(imagePath);
 
   /// Live username availability against `public.usernames` (RLS: public
   /// read). Feeds the register screen's availability field (F03 follow-up).

@@ -146,21 +146,12 @@ String buildAttachmentStoragePath({
   return '$uid/$post/$id.$ext';
 }
 
-/// Public display URL for one stored object (bucket is world-readable).
-String attachmentPublicUrl({
-  required String supabaseUrl,
-  required String storagePath,
-}) {
-  var base = supabaseUrl.trim();
-  while (base.endsWith('/')) {
-    base = base.substring(0, base.length - 1);
-  }
-  var path = storagePath.trim();
-  while (path.startsWith('/')) {
-    path = path.substring(1);
-  }
-  return '$base/storage/v1/object/public/$postMediaBucketName/$path';
-}
+/// Display URLs for stored objects are no longer built here.
+///
+/// P43 made `post-media` a private bucket
+/// (`20261126000004_p43_post_media_visibility.sql`): an attachment is shown
+/// through the short-lived signature cached by `SignedMediaUrls`, never through
+/// a `/object/public/...` path that outlives moderation.
 
 /// Validates an external HTTPS link. Returns an error sentence or null.
 ///

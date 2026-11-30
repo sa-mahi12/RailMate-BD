@@ -91,7 +91,8 @@ checks to run afterwards.
 | Post edit/delete/My Posts | DONE (`f667516`) |
 | Comment replies/edit/delete/report | DONE (`f667516`, author names `aa7ca6c`) |
 | Moderation console, roles, blocks, receipts | DONE (`f667516`) |
-| Draft migrations | READY_FOR_REVIEW, not applied (`docs/P43_DATABASE_GATE.md`) |
+| Draft migrations | 4 files, owner-approved, not applied (awaiting apply credential) - `docs/P43_DATABASE_GATE.md` |
+| Private `post-media` + signed URLs | DONE in code (migration 4 + `SignedMediaUrls` + site signing), applies with the gate |
 | UI polish pass with before/after screenshots | pending |
 | Full CI + release candidate | CI green; release blocked on the DB gate |
 | Owner database gate | **blocked on owner approval** |
