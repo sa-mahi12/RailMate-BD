@@ -58,4 +58,17 @@ for (const page of pages) {
     stamped += 1;
   }
 }
+// `app.js` imports `./util.js` without a query, so the module graph would still
+// resolve a cached util.js even when app.js itself was fresh - that is how a
+// media-URL fix kept running the previous helper. Stamp that import too; the
+// committed file keeps the clean specifier.
+const appFile = path.join(process.cwd(), 'assets', 'app.js');
+if (fs.existsSync(appFile)) {
+  const before = fs.readFileSync(appFile, 'utf8');
+  const after = before.replace(
+    /from '\.\/util\.js(\?[^']*)?'/g,
+    `from './util.js?v=${stamp}'`,
+  );
+  if (after !== before) fs.writeFileSync(appFile, after);
+}
 console.log(`config: stamped ${stamped} page(s) at v=${stamp}`);
