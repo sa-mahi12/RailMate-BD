@@ -9,6 +9,11 @@
 //   * user text is inserted with textContent, never innerHTML;
 //   * links/embeds must pass util.safeExternalUrl (https, allowlisted host);
 //   * provider embeds load only after an explicit click, in a sandboxed frame.
+//
+// Cache busting: GitHub Pages serves `assets/*` with a ~10 minute cache, so a
+// deploy that changes this file would otherwise reach returning visitors late.
+// Bump VERSION (here, the `?v=` on `index/post/profile.html` and on the
+// `util.js` import below) in the same commit that changes the JS or CSS.
 
 import {
   absoluteSignedUrl,
@@ -26,7 +31,7 @@ import {
   liveMediaUrl,
   relativeTime,
   safeExternalUrl,
-} from './util.js';
+} from './util.js?v=20261130b';
 
 const cfg = window.RAILMATE_CONFIG || {};
 const SUPABASE_URL = String(cfg.SUPABASE_URL || '').replace(/\/+$/, '');
