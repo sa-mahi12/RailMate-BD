@@ -7,6 +7,10 @@
 ///
 /// Pure Dart: no Flutter, no Supabase, no I/O. All server access is injected
 /// by the state layers; this file only shapes data and validates the body.
+library;
+
+import '../profile/public_profile.dart';
+
 class Comment {
   /// Body length bounds, measured on the trimmed body.
   static const int minBodyLength = 1;
@@ -43,6 +47,14 @@ class Comment {
   /// "Edited" marker from real data rather than a client guess.
   final DateTime? editedAt;
 
+  /// Safe public identity of the author, when the reader attached one.
+  ///
+  /// The row itself only stores `user_id`; the repository resolves the
+  /// `public_profile_cards` row and attaches it, exactly like [Post.author].
+  /// Null means "not loaded" and the UI falls back to the injected resolver or
+  /// the neutral "Traveller" label - never a raw uid.
+  final PublicProfile? author;
+
   const Comment({
     this.id,
     required this.postId,
@@ -51,7 +63,20 @@ class Comment {
     this.createdAt,
     this.parentCommentId,
     this.editedAt,
+    this.author,
   });
+
+  /// Same row with the safe public author card attached.
+  Comment withAuthor(PublicProfile? card) => Comment(
+    id: id,
+    postId: postId,
+    userId: userId,
+    body: body,
+    createdAt: createdAt,
+    parentCommentId: parentCommentId,
+    editedAt: editedAt,
+    author: card,
+  );
 
   /// True when this row replies to a top-level comment.
   bool get isReply => parentCommentId != null;
@@ -138,6 +163,7 @@ class Comment {
     DateTime? createdAt,
     String? parentCommentId,
     DateTime? editedAt,
+    PublicProfile? author,
   }) => Comment(
     id: id ?? this.id,
     postId: postId ?? this.postId,
@@ -146,6 +172,7 @@ class Comment {
     createdAt: createdAt ?? this.createdAt,
     parentCommentId: parentCommentId ?? this.parentCommentId,
     editedAt: editedAt ?? this.editedAt,
+    author: author ?? this.author,
   );
 
   /// Insert payload for `public.post_comments` (server sets id/created_at and

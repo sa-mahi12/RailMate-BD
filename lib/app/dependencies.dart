@@ -749,7 +749,12 @@ class AppDependencies {
     );
   }
 
-  /// Newest-first comments for one post.
+  /// Newest-first comments for one post, with safe public author cards.
+  ///
+  /// One extra bulk query on `public_profile_cards` (never `profiles`), so a
+  /// comment author reads the same display name/handle as the post card. An
+  /// author with no public card stays unresolved and the UI prints "Traveller"
+  /// rather than a uuid.
   Future<List<Comment>> fetchComments({required String postId}) async {
     final rows = await _backend
         .from('post_comments')
@@ -758,9 +763,20 @@ class AppDependencies {
         .order('created_at', ascending: false)
         .order('id', ascending: false)
         .timeout(const Duration(seconds: 15));
-    return (rows as List)
-        .map((row) => Comment.fromMap(Map<String, dynamic>.from(row as Map)))
-        .toList();
+    final List<Comment> comments = <Comment>[
+      for (final Object? row in (rows as List))
+        Comment.fromMap(Map<String, dynamic>.from(row as Map)),
+    ];
+    if (comments.isEmpty) return comments;
+    final Map<String, PublicProfile> authors = await fetchPublicProfiles(
+      comments.map((Comment c) => c.userId).toSet(),
+    );
+    return <Comment>[
+      for (final Comment comment in comments)
+        comment.author == null
+            ? comment.withAuthor(authors[comment.userId])
+            : comment,
+    ];
   }
 
   /// Authenticated comment insert (RLS: own `user_id` only).

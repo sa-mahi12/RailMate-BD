@@ -1094,4 +1094,56 @@ void main() {
       expect(find.text('Load more comments'), findsNothing);
     });
   });
+  group('author cards', () {
+    testWidgets('a hydrated card names the author without a resolver', (
+      WidgetTester tester,
+    ) async {
+      final Comment withAuthor = row(
+        'p1',
+        minute: 0,
+      ).withAuthor(const PublicProfile(id: 'u2', displayName: 'Amina'));
+      await pumpSection(
+        tester,
+        rows: <Comment>[withAuthor],
+        authorProfiles: (String uid) => null,
+      );
+      await expand(tester);
+
+      expect(find.text('Amina'), findsOneWidget);
+      expect(find.text('Traveller'), findsNothing);
+    });
+
+    testWidgets('a realtime UPDATE keeps the already-resolved card', (
+      WidgetTester tester,
+    ) async {
+      final StreamController<CommentRealtimeEvent> events =
+          StreamController<CommentRealtimeEvent>.broadcast();
+      addTearDown(events.close);
+      await pumpSection(
+        tester,
+        rows: <Comment>[
+          row(
+            'p1',
+            minute: 0,
+            body: 'Before',
+          ).withAuthor(const PublicProfile(id: 'u2', displayName: 'Amina')),
+        ],
+        realtime: events.stream,
+      );
+      await expand(tester);
+
+      events.add(
+        CommentRealtimeEvent(
+          eventId: 'edit-1',
+          kind: CommentEventKind.update,
+          comment: row('p1', minute: 0, body: 'After edit'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('After edit'), findsOneWidget);
+      expect(find.text('Amina'), findsOneWidget);
+      expect(find.text('Traveller'), findsNothing);
+    });
+  });
 }

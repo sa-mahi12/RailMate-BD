@@ -6,6 +6,7 @@ import '../../../design/design.dart';
 import '../../../design/state/state.dart';
 import '../post/relative_time.dart';
 import 'comment.dart';
+import '../profile/public_profile.dart';
 import 'comment_author.dart';
 import 'comment_subscription.dart';
 import 'comment_thread.dart';
@@ -360,9 +361,9 @@ class _CommentSectionState extends State<CommentSection> {
 
   /// Safe author label for [userId]: 'You' for the reader, else the injected
   /// public name, else 'Traveller'. Never the raw uid.
-  String _nameOf(String userId) => _isMine(userId)
+  String _nameOf(String userId, {PublicProfile? author}) => _isMine(userId)
       ? 'You'
-      : commentAuthorName(widget.authorProfiles?.call(userId));
+      : commentAuthorName(author ?? widget.authorProfiles?.call(userId));
 
   bool _isMine(String userId) => _signedIn && userId == widget.currentUserId;
 
@@ -523,7 +524,7 @@ class _CommentSectionState extends State<CommentSection> {
     if (id == null) return null;
     final Comment? parent = _thread.byId(id);
     if (parent == null) return null;
-    return _nameOf(parent.userId);
+    return _nameOf(parent.userId, author: parent.author);
   }
 
   /// Rows in presentation order: parents newest-first, each followed by its
@@ -540,7 +541,7 @@ class _CommentSectionState extends State<CommentSection> {
           _buildRow(
             comment: reply,
             isReply: true,
-            replyToName: _nameOf(parent.userId),
+            replyToName: _nameOf(parent.userId, author: parent.author),
           ),
         );
       }
@@ -558,7 +559,7 @@ class _CommentSectionState extends State<CommentSection> {
     final bool editing = id != null && id == _editingId;
     return _CommentRow(
       comment: comment,
-      name: _nameOf(comment.userId),
+      name: _nameOf(comment.userId, author: comment.author),
       mine: mine,
       isReply: isReply,
       replyToName: isReply ? replyToName : null,

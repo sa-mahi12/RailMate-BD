@@ -533,6 +533,9 @@ class CommentThread extends ChangeNotifier {
       createdAt: current.createdAt,
       parentCommentId: current.parentCommentId,
       editedAt: row.editedAt ?? current.editedAt,
+      // The realtime row carries only columns; keep the safe author card the
+      // reader already resolved rather than degrading the name to "Traveller".
+      author: row.author ?? current.author,
     );
     comments = List<Comment>.unmodifiable(next);
     _notify();
@@ -611,7 +614,12 @@ class CommentThread extends ChangeNotifier {
     final int index = comments.indexWhere((Comment c) => c.id == id);
     if (index < 0) return;
     final List<Comment> next = List<Comment>.of(comments);
-    next[index] = row;
+    // A realtime UPDATE carries only the row, not the safe author card. Keep
+    // the card already resolved for that row so an edit does not degrade the
+    // author name back to "Traveller".
+    next[index] = row.author == null && next[index].author != null
+        ? row.withAuthor(next[index].author)
+        : row;
     comments = List<Comment>.unmodifiable(next);
     _notify();
   }
