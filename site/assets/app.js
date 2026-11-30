@@ -271,7 +271,13 @@ function authorHead(post) {
   return el('div', { class: 'post-head' }, [
     el('div', { class: 'avatar', 'aria-hidden': 'true', text: initialsFor(card) }),
     el('div', { class: 'who' }, [nameNode, handle ? el('span', { class: 'handle', text: handle }) : null]),
-    el('time', { datetime: String(post.created_at || ''), text: relativeTime(post.created_at) }),
+    el('time', {
+      datetime: String(post.created_at || ''),
+      // P43: the app stamps `edited_at` server-side. Before the migration is
+      // applied the column is absent and no label is shown; the site never
+      // guesses that a post was edited.
+      text: `${relativeTime(post.created_at)}${post.edited_at ? ' \u00b7 Edited' : ''}`,
+    }),
   ]);
 }
 
