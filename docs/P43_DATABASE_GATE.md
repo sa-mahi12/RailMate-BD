@@ -137,6 +137,14 @@ is unchanged so the published site keeps working.
 
   Without that single row, **every** account (including the owner) sees the
   neutral "Moderation — not available" card. That is the safe failure mode.
+
+  **Seeded 2026-12-01** at the owner's direction:
+  `sanjidamahi2005@gmail.com` = `6a9f953e-03a6-40f6-a949-d88f2f148e82`, role
+  `ADMIN`, `granted_by` null. Verified through the RPC surface with that account's
+  claims: `my_staff_identity()` returns `{role: ADMIN, capabilities: [...]}`,
+  `is_staff('moderation.queue')` is true, and `moderation_queue()` returns its
+  (currently empty) envelope instead of `FORBIDDEN`. It is one row, so removing it
+  restores the neutral state.
 - Reports filed before P43 live in the P42 tables and are **not** backfilled into
   the unified queue. The UI says so; the backfill stays commented in migration 3.
   Backfilling is a separate, optional decision.
@@ -319,8 +327,10 @@ which is the intended safe failure mode.
 
 ### 9.6 Still open
 
-1. **First `ADMIN` seed (§3).** Needs the owner's auth uid; without it the
-   console is neutral for everyone. No role-management RPC/UI exists by design.
+1. **First `ADMIN` seed — DONE 2026-12-01.** `sanjidamahi2005@gmail.com`
+   (`6a9f953e-…`) is `ADMIN`; the console gate, `is_staff('moderation.queue')` and
+   `moderation_queue()` were verified with that account's claims. The seed is a
+   single row, so removing it returns every account to the neutral card.
 2. **Signed-in device pass.** Every signed-in check above ran as SQL with
    `request.jwt.claims`, not through the app. A real account is an auth write and
    was not created.

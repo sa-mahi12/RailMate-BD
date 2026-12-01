@@ -91,11 +91,12 @@ checks to run afterwards.
 | Post edit/delete/My Posts | DONE (`f667516`) |
 | Comment replies/edit/delete/report | DONE (`f667516`, author names `aa7ca6c`) |
 | Moderation console, roles, blocks, receipts | DONE (`f667516`) |
-| Draft migrations | 4 files, owner-approved, not applied (awaiting apply credential) - `docs/P43_DATABASE_GATE.md` |
-| Private `post-media` + signed URLs | DONE in code (migration 4 + `SignedMediaUrls` + site signing), applies with the gate |
+| Draft migrations | **6 applied 2026-12-01** (1-4 approved, 5-6 fix-ups) - `docs/P43_DATABASE_GATE.md` §9 |
+| Private `post-media` + signed URLs | **LIVE**: bucket private, public URL 400, signed URLs load in app, site and API |
+| First `ADMIN` | **DONE 2026-12-01**: `sanjidamahi2005@gmail.com` (`6a9f953e-…`) |
 | UI polish pass with before/after screenshots | pending |
-| Full CI + release candidate | CI green; release blocked on the DB gate |
-| Owner database gate | **blocked on owner approval** |
+| Full CI + release candidate | CI green; the DB gate is now closed, so a release needs owner approval + the Android runbook |
+| Owner database gate | **DONE 2026-12-01** (MCP apply, rehearsal, two fix-ups) |
 | New Android release | **not started; `v1.0.0+29` preserved and no release without owner approval** |
 
 ## Verification so far
