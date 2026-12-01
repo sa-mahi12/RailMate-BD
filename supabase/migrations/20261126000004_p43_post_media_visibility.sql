@@ -1,8 +1,11 @@
--- DRAFT / NOT APPLIED. Closes the hidden-post Storage gap recorded in
--- `docs/P43_BOARD_AND_SAFETY.md`: today `post-media` is a PUBLIC bucket, so a
--- reader who already holds an object URL can keep loading a photo after the
--- post is hidden or removed. `post_attachments_read` only closes the API
--- metadata path, never the object itself.
+-- APPLIED 2026-12-01. Closes the hidden-post Storage gap recorded in
+-- `docs/P43_BOARD_AND_SAFETY.md`: `post-media` was a PUBLIC bucket, so a reader
+-- who already held an object URL could keep loading a photo after the post was
+-- hidden or removed. `post_attachments_read` only closed the API metadata path,
+-- never the object itself.
+--
+-- Applied to `psuzlyingfmstnyfvlnj` on 2026-12-01 after a full rehearsal inside
+-- a rolled-back transaction. The body below is exactly what ran.
 --
 -- What this migration changes (a tightening, not a new feature):
 --   1. `post-media` becomes a PRIVATE bucket, so the `/object/public/...` form

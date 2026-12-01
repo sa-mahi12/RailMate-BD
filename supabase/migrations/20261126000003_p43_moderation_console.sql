@@ -1,9 +1,14 @@
--- P43 moderation console — DRAFT / NOT APPLIED (2026-11-26)
+-- P43 moderation console - APPLIED 2026-12-01 (2026-11-26)
 --
--- Status: DRAFT. Nothing in this file has been applied to the hosted project
--- (`psuzlyingfmstnyfvlnj`) or to any local database. It is written for the
--- coordinator to review and apply; a worker must never apply it. A full
--- rollback block is at the end of the file.
+-- Status: APPLIED to `psuzlyingfmstnyfvlnj` on 2026-12-01. A worker must never
+-- apply it; the coordinator does. A full rollback block is at the end of the
+-- file.
+--
+-- Rehearsal finding (2026-12-01): `is_suspended()` was first declared in
+-- section 2, before the `user_sanctions` table it reads. A `language sql` body
+-- is validated at creation time, so the file aborted with 42P01. The helper now
+-- sits directly after its table in section 5. This file was never applied in the
+-- broken order.
 --
 -- Additive and backward compatible: no existing row is deleted or rewritten,
 -- and `public.post_reports` / `public.user_reports` (P42) are left exactly as
@@ -245,27 +250,9 @@ comment on function public.is_staff(text) is
   'True when the caller is ADMIN or holds the named capability. An unknown '
   'capability name is false. Re-checked inside every moderation RPC.';
 
--- A suspension is time-boxed by user_sanctions_expiry_chk; this helper is
--- only used to stop a suspended member from adding new content. Existing
--- content is never deleted by a suspension.
---
--- Deliberately takes no argument: it answers only for the caller, so no client
--- can probe whether some other account is suspended.
-create or replace function public.is_suspended()
-returns boolean
-language sql
-stable
-security definer
-set search_path to ''
-as $function$
-  select exists (
-    select 1
-    from public.user_sanctions s
-    where s.user_id = (select auth.uid())
-      and s.kind = 'suspension'
-      and s.expires_at > now()
-  );
-$function$;
+-- `public.is_suspended()` is defined in section 5, immediately after the
+-- `user_sanctions` table it reads: this file is executed top-to-bottom and a
+-- `language sql` function body is validated at creation time.
 
 -- ---------------------------------------------------------------------------
 -- 3. One queue: cases, reports, append-only actions
@@ -603,6 +590,33 @@ drop policy if exists sanctions_read_own on public.user_sanctions;
 create policy sanctions_read_own on public.user_sanctions
   for select to authenticated
   using (user_id = (select auth.uid()));
+
+-- A suspension is time-boxed by user_sanctions_expiry_chk; this helper is
+-- only used to stop a suspended member from adding new content. Existing
+-- content is never deleted by a suspension.
+--
+-- Deliberately takes no argument: it answers only for the caller, so no client
+-- can probe whether some other account is suspended.
+--
+-- Defined here, not with the other identity helpers: a `language sql` body is
+-- validated when the function is created, so `user_sanctions` must already
+-- exist. Rehearsed against the hosted schema on 2026-12-01; declaring it before
+-- its table fails the whole migration with 42P01.
+create or replace function public.is_suspended()
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select exists (
+    select 1
+    from public.user_sanctions s
+    where s.user_id = (select auth.uid())
+      and s.kind = 'suspension'
+      and s.expires_at > now()
+  );
+$function$;
 
 -- ---------------------------------------------------------------------------
 -- 6. User blocks

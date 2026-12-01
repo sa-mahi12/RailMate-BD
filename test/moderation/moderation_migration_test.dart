@@ -1,8 +1,8 @@
-/// P43 — the migration is a reviewed draft, and stays one until the
-/// coordinator applies it.
+/// P43 — the migration was reviewed and applied by the coordinator on
+/// 2026-12-01; the file stays the record of what ran.
 ///
 /// These assertions are structural, not behavioural: no test here can prove a
-/// hosted database state. They exist so the draft banner, the rollback and the
+/// hosted database state. They exist so the status banner, the rollback and the
 /// object list cannot silently disappear from the file, and so the historic
 /// P42 backfill cannot be un-commented by accident.
 library;
@@ -18,13 +18,9 @@ void main() {
   final String sql = file.readAsStringSync();
   final List<String> lines = sql.split('\n');
 
-  test('the file exists and is marked DRAFT / NOT APPLIED', () {
+  test('the file exists and records that it was applied', () {
     expect(file.existsSync(), isTrue);
-    expect(lines.first.toUpperCase(), contains('DRAFT / NOT APPLIED'));
-    expect(
-      sql.toLowerCase(),
-      contains('nothing in this file has been applied'),
-    );
+    expect(lines.first.toUpperCase(), contains('APPLIED 2026-12-01'));
   });
 
   test('it ships a manual rollback covering every new object', () {

@@ -1,8 +1,10 @@
--- DRAFT / NOT APPLIED — P43 comments threading (2026-11-26)
+-- APPLIED 2026-12-01 - P43 comments threading (2026-11-26)
 --
 -- One reply level for `public.post_comments`, plus author edits.
--- Draft only: no hosted project has been touched, no migration has been
--- applied. It is additive and idempotent and touches no existing row.
+-- Applied to `psuzlyingfmstnyfvlnj` on 2026-12-01 after a full rehearsal inside
+-- a rolled-back transaction (see `docs/P43_DATABASE_GATE.md` section 9). The
+-- body below is exactly what ran. Additive and idempotent: no existing row was
+-- touched.
 --
 -- Why this shape:
 --   * Threading is stored as `parent_comment_id self references … on delete

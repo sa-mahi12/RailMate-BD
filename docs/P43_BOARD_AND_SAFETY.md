@@ -111,16 +111,19 @@ its own lifetime, so a reader who holds a signed URL from the last 10 minutes ca
 still fetch that object until it expires. That is bounded and short, unlike the
 pre-P43 forever-URL; it is a property of signed URLs, not an open hole.
 
-Migration 4 is a **draft**, applied after the signing clients are deployed. It is
-part of the same owner gate packet (`docs/P43_DATABASE_GATE.md`).
+Migration 4 was applied on 2026-12-01, after the signing clients shipped, together
+with migrations 1–3 plus two fix-ups written during the apply. `post-media` is
+now private: the `/object/public/post-media/<path>` form returns 400 for the anon
+key and a signed URL for a visible post loads. The whole set is recorded in the
+owner gate packet (`docs/P43_DATABASE_GATE.md`, especially §9).
 
 ## 5. What is still open
 
 | Item | State |
 | --- | --- |
-| Apply migrations 1–3 to hosted Supabase | **blocked on owner approval** (`docs/P43_DATABASE_GATE.md`) |
-| Seed the first `ADMIN` row | owner, after apply |
-| Device/emulator run of edit, My posts, console, block/unblock | not done: launch-only evidence (onboarding + sign-in gate); reaching these needs a hosted test account, i.e. an auth write under the freeze |
+| Apply migrations 1–6 to hosted Supabase | **DONE 2026-12-01** (`docs/P43_DATABASE_GATE.md` §9) |
+| Seed the first `ADMIN` row | owner, after apply — still open, so the console shows the neutral "not available" card |
+| Device/emulator run of edit, My posts, console, block/unblock | not done: launch-only evidence (onboarding + sign-in gate); reaching these needs a hosted test account, i.e. an auth write |
 | Public site "Edited" marker | DONE (`2fac961`) - a card shows "&middot; Edited" only when the row carries `edited_at` |
 | UI polish pass with before/after captures | pending |
 | New Android release | not started; `v1.0.0+29` preserved |
@@ -136,6 +139,12 @@ part of the same owner gate packet (`docs/P43_DATABASE_GATE.md`).
 | Emulator launch (API 36) | installs, starts, onboarding + sign-in gate render; no crash |
 | GitHub "Flutter CI - main only" | green on `2fac961`, `aa7ca6c`, `5312787`, `66f1644`, `a0c7511`, `3709933`, `294b3eb`, `da0ed04` |
 | Pages deploy | success on the same SHAs |
+| Hosted rehearsal (`begin … rollback`, 2026-12-01) | all four files pass after one ordering defect was found and fixed (`is_suspended` before its table) |
+| Hosted apply via MCP `apply_migration` | 6 files, objects verified after each; history `20261126000001`–`20261126000006` |
+| anon RLS regression after apply | 6 posts / 4 comments / 10 attachments / 13 cards / 6 stats, unchanged |
+| Storage after the bucket flip | `/object/public/...` 400, single + batch `/object/sign/...` 200, signed object 645 019 bytes |
+| Block symmetry probes | both directions hidden, cross-comment `42501`; migration 5 |
+| anon EXECUTE audit | 12 RPCs revoked, the 4 intended retained; migration 6 |
 | Live feed (deployed site) | 6 cards; every `img` points at `/storage/v1/object/sign/post-media/...`, none at `/object/public/...`; the first above-the-fold image loads (`naturalWidth > 0`) |
 | Live permalinks | all three image-bearing cards open with a signed, loaded image |
 | Anon signing, 9 object paths | `POST /storage/v1/object/sign/post-media` returns 9 rows with the public anon key |

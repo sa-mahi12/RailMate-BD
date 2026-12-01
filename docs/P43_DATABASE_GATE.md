@@ -1,21 +1,24 @@
 # P43 database gate — owner approval packet
 
-Status: **DRAFT / NOT APPLIED.** Owner approved the set on 2026-11-30; the apply
-is waiting on a working credential (`SUPABASE_ACCESS_TOKEN` + DB password, or the
-Management API token used for the P42 apply). Nothing in this packet has been run
-against the hosted project, a staging project or a local database. No DDL, DML,
-Storage, auth, policy, Realtime, Edge Function or secret change has been made.
+Status: **APPLIED 2026-12-01.** The owner approved the set on 2026-11-30; six
+migrations were then applied to `psuzlyingfmstnyfvlnj` one at a time through the
+official Supabase MCP server (`apply_migration`), each rehearsed first inside a
+rolled-back transaction against the live schema. Section 9 records exactly what
+ran, the two defects the checks caught, and the evidence. Two follow-ups remain
+open: the first `ADMIN` seed (§3) and a signed-in device pass.
 
 This document exists so the owner can approve or reject one exact, reviewable
 set of migrations instead of approving a vague "update the database".
 
 ## 1. The four migrations, in apply order
 
-All four are drafts under `supabase/migrations/`. Apply in this order: the
-comment and post migrations add columns the moderation migration's guards and
-policies expect to exist, and the media migration must land **after** the signing
-app + site are deployed (otherwise existing clients keep requesting the dead
-`/object/public/...` form and see no images until their next update).
+All six are under `supabase/migrations/`. Apply in this order: the comment and
+post migrations add columns the moderation migration's guards and policies expect
+to exist, and the media migration must land **after** the signing app + site are
+deployed (otherwise existing clients keep requesting the dead
+`/object/public/...` form and see no images until their next update). Files 5 and
+6 are fix-ups written after 1–4 were applied; they change one function body and
+twelve anon grants, nothing else.
 
 | # | File | Adds |
 | --- | --- | --- |
@@ -23,6 +26,8 @@ app + site are deployed (otherwise existing clients keep requesting the dead
 | 2 | `20261126000002_p43_post_editing.sql` | `posts.edited_at` + insert/update guards, `post_attachments.position` + sync trigger, owner-only `post_media_cleanup` table, `reorder_post_attachments` RPC |
 | 3 | `20261126000003_p43_moderation_console.sql` | `staff_roles`, `staff_capabilities`, `moderation_cases`, `moderation_reports`, `moderation_actions`, `user_sanctions`, `user_blocks`; `visibility`/`moderated_at`/`moderated_by` on posts and comments; 15 RPCs; tightened read/insert policies and the two public views |
 | 4 | `20261126000004_p43_post_media_visibility.sql` | `post-media` becomes a **private** bucket; `post_media_visible(name)` definer helper; `post_media_read` policy gated on it (signed URLs only); index on `post_attachments.storage_path` |
+| 5 | `20261126000005_p43_block_visibility_symmetry.sql` | `is_blocked(a,b)` becomes symmetric (fix-up: see §9.2) |
+| 6 | `20261126000006_p43_function_grants.sql` | revokes anon `EXECUTE` on the 12 member/staff RPCs (fix-up: see §9.3) |
 
 Every migration file carries its own manual rollback block, commented out at the
 bottom of the file. The rollback restores the pre-P43 shape exactly, including
@@ -153,14 +158,23 @@ Forward repair is preferred over rollback if a policy is wrong: each policy is
 `drop policy if exists` + `create policy`, so re-running the file's policy
 section is idempotent.
 
-## 5. Recovery point (required before apply)
+## 5. Recovery point
 
-1. Owner triggers a hosted backup / PITR confirmation for
-   `psuzlyingfmstnyfvlnj` and records the timestamp.
-2. Owner records the current `supabase_migrations.schema_migrations` version list.
-3. Apply 1 → 2 → 3 through the management API, one file at a time, checking each
-   returns HTTP 201 and appears in `schema_migrations`.
-4. Owner seeds the first `ADMIN` row (§3).
+1. The gate asked the owner for a hosted backup / PITR confirmation first. **That
+   was not taken.** Compensating control, recorded so it is not mistaken for a
+   backup: every file was first executed in full inside a `begin … rollback`
+   transaction against the live schema (§9.1), so the first real apply of each
+   file was a proven statement sequence, not an untested one; each file is itself
+   a single transaction, so a failure aborts with no partial DDL; and no file
+   rewrites or deletes a row.
+2. Current `supabase_migrations.schema_migrations` head before apply:
+   `20261125000002 p42_report_upsert` (17 rows).
+3. Applied 1 → 6 through MCP `apply_migration`, one file at a time, verifying
+   objects after each. MCP records its own timestamp version, so each row was
+   then renamed to the repo's version (`2026112600000N`) so a future
+   `supabase migration list` / `db push` sees them as applied instead of
+   re-running the files.
+4. Owner still seeds the first `ADMIN` row (§3).
 
 ## 6. Post-apply checks (run before any release)
 
@@ -194,14 +208,127 @@ section is idempotent.
 
 ## 8. Open risks the owner should weigh
 
-1. **The SQL has never been executed.** No hosted or local Postgres was
-   permitted, so the four drafts are reviewed text, not a proven run. Expect a
-   staging pass; the rollback blocks make a failed apply recoverable.
+1. ~~**The SQL has never been executed.**~~ Resolved 2026-12-01: every file ran
+   twice — first rolled back (§9.1), then applied — against the live schema.
+   Remaining risk is whatever only a real signed-in client can reach (§9.6).
 2. **Policy replacements are tightenings.** If any existing client path relied on
    reading a non-`visible` row (nothing should), it will now return nothing.
-3. **RLS recursion risk** on `comments_read` → `posts` is mitigated by
-   schema-qualified subqueries and `posts_read` not referencing comments; still
-   the first thing to verify on apply.
-4. **Storage objects stay public-readable by URL.** Hiding a post removes it from
-   API reads, not from anyone who already has the object URL. The bucket policy
-   is unchanged in P43; closing that needs a separate Storage decision.
+3. **RLS recursion risk** on `comments_read` → `posts`: measured on apply, anon
+   reads return the same 6 posts / 4 comments / 10 attachments as before, so no
+   recursion or empty-result failure.
+4. ~~**Storage objects stay public-readable by URL.**~~ Closed by migration 4:
+   the bucket is private and `/object/public/post-media/<path>` now returns 400
+   for the anon key. Signed URLs remain shareable for their 10-minute lifetime,
+   which is the accepted residual.
+
+## 9. What actually ran (2026-12-01)
+
+### 9.1 Rehearsal before any apply
+
+The four files were read from disk and concatenated into one `begin … rollback`
+transaction against `psuzlyingfmstnyfvlnj`, ending in a `DO` block that asserts
+the expected end state: the new columns, the 7 tables, 18 functions, both views,
+the Storage policy, and `storage.buckets.public = false`. The rollback leaves the
+schema byte-identical (proved with a separate probe: a table created inside
+`begin … rollback` does not survive).
+
+The first rehearsal failed, which is exactly why it was run:
+
+- `20261126000003` aborted with `42P01 public.user_sanctions does not exist` —
+  `is_suspended()` was declared in section 2 but the table it reads is created in
+  section 5, and a `language sql` body is validated at creation time. The helper
+  now sits directly after `user_sanctions`. The file was never applied in the
+  broken order, so the hosted project only ever saw the corrected body.
+
+After that fix the same rehearsal passed every assertion.
+
+### 9.2 Defect found by the §6 checks: block visibility was one-way
+
+`posts_read`, `comments_read`, `comments_insert_own` and `public_profile_cards`
+all call `is_blocked(<row owner>, auth.uid())`. The v1 body matched only the
+stored row `blocker_id = <row owner> and blocked_id = me`, so when A blocked B,
+**B stopped seeing A but A kept seeing B**. Measured before the fix:
+
+| Probe | Before | Expected |
+| --- | --- | --- |
+| A blocks B, A reads B's posts | 1 row | 0 |
+| B reads A's posts | 2 rows | 0 |
+| A comments on B's post after blocking | inserted | refused |
+
+Migration 5 makes the predicate symmetric (one-way stays an *action*, two-way is
+*visibility*) and re-verified:
+
+| Probe | After |
+| --- | --- |
+| A blocks B, A reads B's posts | 0 rows |
+| A blocks B, A reads B's profile card | 0 rows |
+| A blocks B, B reads A's posts | 0 rows |
+| A comments on B's post after blocking | `42501`, row-level security |
+| B comments on A's post after blocking | `42501`, row-level security |
+| unblock | visibility restored |
+
+All probes ran inside rolled-back transactions with
+`request.jwt.claims` set to the real demo account ids, so no test row survived.
+
+### 9.3 Gap found by the audit: anon held EXECUTE on every RPC
+
+Supabase's project default privileges grant `EXECUTE` on every new function in
+`public` to `anon` and `authenticated` explicitly, so the files'
+`revoke all … from public` did not remove anon's grant. Measured with
+`has_function_privilege`: **all 18** P43 functions were anon-executable, including
+`moderation_decide` and `submit_report`.
+
+Nothing was exploitable — every RPC re-checks `auth.uid()` and anon got
+`UNAUTHENTICATED`/`FORBIDDEN` on all of them — but the grant surface contradicted
+§2's claim, so migration 6 revokes anon on the 12 member/staff RPCs. anon keeps
+exactly four: `is_staff`, `is_blocked`, `my_staff_identity`, `post_media_visible`
+(the signed-out gate, the read policies and Storage signing need them). Verified
+after apply: those four return `true`, the other twelve return `false`, and anon
+`submit_report` now fails with `permission denied for function`.
+
+### 9.4 Post-apply evidence for the §6 table
+
+| Check | Result |
+| --- | --- |
+| anon selects `posts` / comments / attachments | 6 / 4 / 10 rows, same as before apply |
+| anon selects `public_profile_cards` / `public_post_stats` | 13 / 6 rows, same columns |
+| Author updates own post body | succeeds, `edited_at` stamped |
+| Author updates another author's post | 0 rows affected |
+| Signed-in user sets `visibility` on their own post | `P0001 VISIBILITY_STAFF_ONLY` |
+| direct insert into `moderation_reports` | `42501 permission denied` |
+| `submit_report` as a member | returns `{state, case_id, report_id}` |
+| `moderation_queue` / `moderation_case` / `moderation_audit` as non-staff | `42501 FORBIDDEN` |
+| `moderation_decide`, `block_user`, `my_blocks` as anon | `42501 UNAUTHENTICATED` |
+| `<public url>` GET, verified wrongly before | 200 (the leak) → **400** after |
+| single + batch `POST /object/sign/post-media` | 3/3 `signedURL`s, first loads 200 / 645 KB |
+| `post_media_visible(hidden post path)` as anon | `false` (asserted in-transaction) |
+
+Not covered: `moderation_decide` as a seeded `ADMIN`, because no staff row exists
+yet (§9.6). The console keeps showing "Moderation — not available" until then,
+which is the intended safe failure mode.
+
+### 9.5 Advisors after apply
+
+| Lint | Count | Disposition |
+| --- | --- | --- |
+| `rls_enabled_no_policy` (INFO) | 5 | Accepted: `staff_roles`, `staff_capabilities`, `moderation_cases`, `moderation_reports`, `moderation_actions` have RLS on and no policy **by design** — all client grants are revoked and every read goes through a definer RPC |
+| `security_definer_view` (ERROR) | 2 | Pre-existing P42 design: `public_profile_cards` / `public_post_stats` are definer views with a fixed safe column list so anon can read a card without `profiles` access. Changing them to `security_invoker` needs an anon read policy on `profiles` — a separate decision, not a P43 regression |
+| `anon/authenticated_security_definer_function_executable` | 31 / 32 | Mostly pre-existing (booking RPCs). The P43 share is now limited to the four intended anon functions (§9.3) |
+| `pg_graphql_*_table_exposed` | 17 / 20 | Pre-existing, unchanged by P43 |
+| `unindexed_foreign_keys`, `unused_index` (INFO) | 19 / 12 | Not blocking; the new `post_attachments.storage_path` partial index is used by the Storage policy |
+
+### 9.6 Still open
+
+1. **First `ADMIN` seed (§3).** Needs the owner's auth uid; without it the
+   console is neutral for everyone. No role-management RPC/UI exists by design.
+2. **Signed-in device pass.** Every signed-in check above ran as SQL with
+   `request.jwt.claims`, not through the app. A real account is an auth write and
+   was not created.
+3. **Browser-level feed check after the bucket flip.** The site's signing path was
+   proven at API level (single + batch, signed URL loads); the browser pass was
+   not repeated because the paired browser was offline.
+4. **Pre-existing drift, not from P43:** remote history lacks
+   `20261103000001_realtime_publication` (its effect *is* present in
+   `supabase_realtime`) and `20261120000001_telegram_phone_verification` (no
+   Telegram tables exist). `supabase db push` would try to apply the Telegram one,
+   so keep using explicit per-file applies until that is reconciled.

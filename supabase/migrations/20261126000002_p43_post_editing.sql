@@ -1,8 +1,8 @@
--- P43 post editing + retryable media cleanup — DRAFT / NOT APPLIED (2026-11-26)
+-- P43 post editing + retryable media cleanup - APPLIED 2026-12-01 (2026-11-26)
 --
--- Status: DRAFT. Nothing in this file has been applied to the hosted project
--- (`psuzlyingfmstnyfvlnj`) or to any local database. A worker must never apply
--- it; the coordinator reviews and applies it.
+-- Status: APPLIED to `psuzlyingfmstnyfvlnj` on 2026-12-01, after a full
+-- rehearsal inside a rolled-back transaction. The body below is exactly what
+-- ran. A worker must never apply a hosted migration; the coordinator does.
 --
 -- Additive and backward compatible. No existing row is rewritten or deleted,
 -- and a client that ships today keeps working:

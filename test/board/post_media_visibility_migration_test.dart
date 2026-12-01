@@ -3,8 +3,10 @@
 ///
 /// Structural assertions only: no test here can prove a hosted Storage state.
 /// They exist so the privacy-critical parts cannot silently disappear from the
-/// draft - the private bucket switch, the visibility helper, the SELECT policy,
-/// the rollback - and so nobody re-adds a world-readable policy by accident.
+/// migration - the private bucket switch, the visibility helper, the SELECT
+/// policy, the rollback - and so nobody re-adds a world-readable policy by
+/// accident. Applied to the hosted project on 2026-12-01
+/// (`docs/P43_DATABASE_GATE.md` §9).
 library;
 
 import 'dart:io';
@@ -18,9 +20,9 @@ void main() {
   final String sql = file.readAsStringSync();
   final List<String> lines = sql.split('\n');
 
-  test('the file exists and is marked DRAFT / NOT APPLIED', () {
+  test('the file exists and records that it was applied', () {
     expect(file.existsSync(), isTrue);
-    expect(lines.first.toUpperCase(), contains('DRAFT / NOT APPLIED'));
+    expect(lines.first.toUpperCase(), contains('APPLIED 2026-12-01'));
   });
 
   test('it makes the bucket private', () {
