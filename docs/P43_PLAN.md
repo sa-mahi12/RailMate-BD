@@ -106,7 +106,14 @@ checks to run afterwards.
 - `npm run build:css` — Sass compiles.
 - `dart analyze lib test` — clean; `dart format lib test` — 0 changed.
 - `flutter test` — 867 tests pass (fakes only; no device or hosted run).
-- Deployed site verified in Chrome: 6 real posts render, timetable link present.
+- Deployed site verified in Chrome: 6 real posts render, timetable link present,
+  and `timetable.html` renders the dataset with its filters and the "published
+  timetable, not live running status" disclaimer.
+- Deployed site after the media change: every image uses a signed
+  `/storage/v1/object/sign/post-media/...` URL, the feed image and all three
+  image-bearing permalinks load, and the anon key signs all 9 object paths. The
+  public `/object/public/...` form still loads, because migration 4 is not
+  applied yet.
 
 No hosted Supabase call was made by any P43 code; the timetable reads only the
 bundled asset and the public JSON.
