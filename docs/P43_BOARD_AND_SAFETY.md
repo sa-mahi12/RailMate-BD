@@ -100,6 +100,11 @@ How the clients use it:
 - **Uploads and deletes** are untouched: paths stay `<uid>/<uuid>.<ext>` and the
   owner-prefix policies (`post_media_upload_own`, `post_media_delete_own`) are
   not modified.
+- **Deploy stamping**: Pages caches `assets/*` for ten minutes, so
+  `site/scripts/write-config.mjs` stamps `?v=<sha>` into the HTML **and** into
+  `app.js`'s `./util.js` import. Without that second stamp a fresh `app.js` could
+  still run a cached `util.js`, which is exactly what happened while the media
+  fix was being deployed.
 
 Honest residual limit: a signature that was already handed out stays valid for
 its own lifetime, so a reader who holds a signed URL from the last 10 minutes can
@@ -129,7 +134,12 @@ part of the same owner gate packet (`docs/P43_DATABASE_GATE.md`).
 | `flutter test` (whole suite) | **867 tests pass** |
 | `flutter build apk --debug` | builds with `--dart-define` URL + anon key only |
 | Emulator launch (API 36) | installs, starts, onboarding + sign-in gate render; no crash |
-| GitHub "Flutter CI - main only" | green on `2fac961`, `aa7ca6c`, `5312787`, `66f1644` |
+| GitHub "Flutter CI - main only" | green on `2fac961`, `aa7ca6c`, `5312787`, `66f1644`, `a0c7511`, `3709933`, `294b3eb`, `da0ed04` |
+| Pages deploy | success on the same SHAs |
+| Live feed (deployed site) | 6 cards; every `img` points at `/storage/v1/object/sign/post-media/...`, none at `/object/public/...`; the first above-the-fold image loads (`naturalWidth > 0`) |
+| Live permalinks | all three image-bearing cards open with a signed, loaded image |
+| Anon signing, 9 object paths | `POST /storage/v1/object/sign/post-media` returns 9 rows with the public anon key |
+| Signed vs public form (pre-migration) | `/storage/v1/object/sign/...` loads; `/object/public/...` **also still loads** - the leak is real and only migration 4 closes it |
 
 Test files added in this phase: `test/board/post_edit_test.dart`,
 `post_delete_cleanup_test.dart`, `my_posts_test.dart`,
