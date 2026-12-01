@@ -324,9 +324,11 @@ which is the intended safe failure mode.
 2. **Signed-in device pass.** Every signed-in check above ran as SQL with
    `request.jwt.claims`, not through the app. A real account is an auth write and
    was not created.
-3. **Browser-level feed check after the bucket flip.** The site's signing path was
-   proven at API level (single + batch, signed URL loads); the browser pass was
-   not repeated because the paired browser was offline.
+3. **Browser-level feed check after the bucket flip — DONE 2026-12-01.** The
+   deployed site (`https://sa-mahi12.github.io/RailMate-BD/`) was loaded in the
+   paired browser after the bucket went private: 3 `<img>` elements, all
+   `/storage/v1/object/sign/post-media/...`, all loaded (`naturalWidth` 640, 1080,
+   1080), 0 broken.
 4. **Pre-existing drift, not from P43:** remote history lacks
    `20261103000001_realtime_publication` (its effect *is* present in
    `supabase_realtime`) and `20261120000001_telegram_phone_verification` (no
