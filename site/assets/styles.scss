@@ -289,6 +289,11 @@ main {
 
   video {
     width: 100%;
+    // A portrait clip is often taller than the phone. Without this bound a
+    // 480x856 upload laid out 1269 px tall on a 1000 px viewport and pushed the
+    // post actions and the next post off screen (measured 2026-12-01).
+    max-height: min(62vh, 440px);
+    object-fit: contain;
     border-radius: 12px;
     background: #000;
   }
@@ -342,14 +347,39 @@ main {
     }
 
     .load-embed {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
       width: 100%;
       aspect-ratio: 16 / 9;
       border: 0;
       background: $teal;
       color: #fff;
       font: inherit;
-      font-size: 0.85rem;
       cursor: pointer;
+      padding: 1rem;
+
+      &:hover {
+        background: $teal-dark;
+      }
+    }
+
+    .play-glyph {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .play-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .play-note {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 34ch;
     }
 
     .embed-note {
@@ -538,8 +568,8 @@ main {
 
 .timetable-card {
   @include card;
-  padding: 1rem;
-  margin-bottom: 0.75rem;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.5rem;
 
   .timetable-card-head {
     display: flex;
@@ -558,50 +588,59 @@ main {
     color: $ink;
   }
 
+  .timetable-name-bn {
+    color: $muted;
+    font-size: 0.82rem;
+  }
+
   .timetable-meta {
     margin: 0.15rem 0 0;
     color: $muted;
     font-size: 0.82rem;
   }
 
+  // Time and station on one line: stacking them cost a row per card on all 126
+  // services, which is what made the list 27 061 px tall.
   .timetable-times {
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: 0.6rem 0;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.4rem;
+    margin: 0.35rem 0 0.1rem;
 
     div {
       display: flex;
-      flex-direction: column;
-      gap: 0.1rem;
+      align-items: baseline;
+      gap: 0.35rem;
     }
   }
 
-  .timetable-arrival {
-    text-align: right;
+  .timetable-station {
+    color: $muted;
+    font-size: 0.85rem;
   }
 
   .timetable-arrow {
     color: $muted;
   }
 
+  // One meta line replaces the chip row: only per-service values stay, and the
+  // constant "intermediate stops not published" fact is stated once in the
+  // banner instead of on every card.
   .timetable-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-bottom: 0.5rem;
+    display: block;
+    margin: 0.15rem 0 0;
+    color: $muted;
+    font-size: 0.76rem;
+    line-height: 1.45;
   }
 
   .timetable-chip {
     @include pill;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.72rem;
     background: $teal-soft;
     color: $teal-dark;
-  }
-
-  .timetable-source {
-    margin: 0;
-    color: $muted;
-    font-size: 0.75rem;
   }
 }
 
