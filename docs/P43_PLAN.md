@@ -95,6 +95,7 @@ checks to run afterwards.
 | Private `post-media` + signed URLs | **LIVE**: bucket private, public URL 400, signed URLs load in app, site and API |
 | First `ADMIN` | **DONE 2026-12-01**: `sanjidamahi2005@gmail.com` (`6a9f953e-…`) |
 | UI polish pass with before/after screenshots | **started 2026-12-01** — measured defect list, two fixes shipped (media height cap, timetable density 27 061 → 14 543 px) and a Sass/CSS drift guard; see `docs/P43_POLISH.md`. Remaining: app-side timetable card + per-tab captures, both blocked on a signed-in session |
+| Interaction controls + data wipe | **DONE 2026-12-02** — one card menu per audience (author edit/delete, reader hide/report/block), `post_hides` + `my_hidden_posts()`, Hidden posts screen, all test/account data wiped except the owner's `ADMIN`; `docs/P43_INTERACTION_CONTROLS.md` |
 | Full CI + release candidate | CI green; the DB gate is now closed, so a release needs owner approval + the Android runbook |
 | Owner database gate | **DONE 2026-12-01** (MCP apply, rehearsal, two fix-ups) |
 | New Android release | **not started; `v1.0.0+29` preserved and no release without owner approval** |
@@ -106,7 +107,7 @@ checks to run afterwards.
 - `npm test` in `site/` — 20 tests pass (10 new).
 - `npm run build:css` — Sass compiles.
 - `dart analyze lib test` — clean; `dart format lib test` — 0 changed.
-- `flutter test` — 867 tests pass (fakes only; no device or hosted run).
+- `flutter test` — 899 tests pass (fakes only; no device or hosted run).
 - Deployed site verified in Chrome: 6 real posts render, timetable link present,
   and `timetable.html` renders the dataset with its filters and the "published
   timetable, not live running status" disclaimer.

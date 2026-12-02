@@ -4,13 +4,11 @@ Companion to `docs/P43_PLAN.md` (scope + timetable) and
 `docs/P43_DATABASE_GATE.md` (the migration packet awaiting owner approval).
 
 Everything below is covered by **widget/unit tests with injected fakes**. The
-only device evidence is a launch: the debug APK was built, installed and started
-on an API 36 emulator and rendered the first-run onboarding and the
-Log In / Create Account gate without crashing. The signed-in surfaces (board,
-editor, My posts, moderation console, block/unblock) were **not** exercised on
-device, because doing so needs a hosted account and creating one is an auth
-write while the database freeze is in force. The three migrations are **not
-applied**. Claims are limited to what the tests actually exercise.
+signed-in surfaces (board, editor, My posts, moderation console, block/unblock,
+hidden posts) were **not** exercised on device; a real session on the emulator is
+still outstanding. The migrations are **applied** (`docs/P43_DATABASE_GATE.md`
+§9–§10), and the hosted probes in §9/§10 are SQL with JWT claims, not app runs.
+Claims are limited to what the tests and probes actually exercise.
 
 ## 1. Posts
 
@@ -122,7 +120,7 @@ owner gate packet (`docs/P43_DATABASE_GATE.md`, especially §9).
 | Item | State |
 | --- | --- |
 | Apply migrations 1–6 to hosted Supabase | **DONE 2026-12-01** (`docs/P43_DATABASE_GATE.md` §9) |
-| Seed the first `ADMIN` row | owner, after apply — still open, so the console shows the neutral "not available" card |
+| Seed the first `ADMIN` row | **DONE 2026-12-01**: `sanjidamahi2005@gmail.com` (`6a9f953e-…`); the console gate and `moderation_queue()` were verified with that account's claims |
 | Device/emulator run of edit, My posts, console, block/unblock | not done: launch-only evidence (onboarding + sign-in gate); reaching these needs a hosted test account, i.e. an auth write |
 | Public site "Edited" marker | DONE (`2fac961`) - a card shows "&middot; Edited" only when the row carries `edited_at` |
 | UI polish pass with before/after captures | pending |
@@ -153,3 +151,24 @@ owner gate packet (`docs/P43_DATABASE_GATE.md`, especially §9).
 Test files added in this phase: `test/board/post_edit_test.dart`,
 `post_delete_cleanup_test.dart`, `my_posts_test.dart`,
 `comment_thread_p43_test.dart`, and 12 files under `test/moderation/`.
+
+## 7. Interaction controls (2026-12-02 follow-up)
+
+Full plan, research and wipe record: `docs/P43_INTERACTION_CONTROLS.md`.
+
+| Control | Who sees it | Behaviour |
+| --- | --- | --- |
+| Edit post / Delete post | The post's author | Composer prefilled; delete queues media cleanup first and reports "pending" honestly |
+| `Edited` marker | Everyone | Server-stamped `edited_at` only |
+| Hide post | Any other signed-in reader | Private per-reader row in `post_hides`; card leaves the feed, Undo restores it; the author is never told |
+| Report post | Any other signed-in reader | Existing reason + note sheet into the staff queue |
+| Block author | Any other signed-in reader | Confirmation naming the account; symmetric invisibility server-side |
+| Hidden posts | The account itself | Profile → Hidden posts, newest first, per-row Unhide |
+
+All five live in one overflow menu (`Post actions`) on the card, so the author
+never sees reader actions and readers never see author actions. Comments keep
+their author edit/delete + `Edited` + report controls; there is no per-comment
+hide by design (see the companion doc, §1).
+
+Test evidence: `test/board/post_menu_controls_test.dart` (10 tests) plus hosted
+hide/unhide/anon probes. No device pass yet.

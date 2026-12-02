@@ -162,6 +162,26 @@ class PostFeedState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes one post from the loaded window after a local action (the reader
+  /// hid the post, or blocked its author). Works in both window and paged
+  /// mode; the row id stays out of later pages through the paginator's seen
+  /// set. Notifies listeners only when something was removed.
+  void removePost(String postId) {
+    if (postId.isEmpty) return;
+    final CursorPaginator<Post>? engine = paginator;
+    if (engine != null) {
+      if (engine.removeById(postId)) notifyListeners();
+      return;
+    }
+    final List<Post> next = <Post>[
+      for (final Post post in _window)
+        if (post.id != postId) post,
+    ];
+    if (next.length == _window.length) return;
+    _window = List<Post>.unmodifiable(next);
+    notifyListeners();
+  }
+
   /// Notifies listeners after the realtime bridge mutated [paginator] rows
   /// in place (the paginator itself is not a [ChangeNotifier]).
   /// Bridge-only; UI never calls this.

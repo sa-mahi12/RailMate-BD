@@ -12,6 +12,7 @@ import '../features/board/media/attachment_view.dart';
 import '../features/board/moderation/report_dialog.dart';
 import '../features/board/post/post.dart';
 import '../features/board/post/post_delete.dart';
+import '../features/board/post/hidden_posts_screen.dart';
 import '../features/board/post/post_feed_realtime.dart';
 import '../features/board/post/post_feed_state.dart';
 import '../features/board/post/feed_screen.dart';
@@ -373,6 +374,162 @@ class _HomeShellState extends State<HomeShell> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// P43: author edit from a card menu. Opens the composer prefilled; the
+  /// database still enforces ownership, so this is navigation only.
+  Future<void> _editPost(Post post) async {
+    final String? uid = _uid;
+    final BuildContext? host = _keys[2].currentContext;
+    if (uid == null || host == null || post.userId != uid) return;
+    await openBoardEditor(
+      host,
+      post: post,
+      userId: uid,
+      dependencies: widget.dependencies,
+    );
+    if (!mounted) return;
+    // Another client may have edited too; reconcile from the server.
+    await _boardFeed.refresh();
+  }
+
+  /// P43: author delete from a card menu, with the same retryable media
+  /// cleanup as My posts. Returns true only when the row is gone.
+  Future<bool> _deletePost(Post post) async {
+    final String? uid = _uid;
+    final String? postId = post.id;
+    if (uid == null || postId == null || postId.isEmpty) return false;
+    if (post.userId != uid) return false;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialog) => AlertDialog(
+        title: const Text('Delete post?'),
+        content: const Text(
+          'This removes the post and its attachments. Media cleanup is '
+          'retried automatically if it cannot finish now.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return false;
+    final PostDeleteOutcome outcome = await deleteOwnBoardPost(
+      post: post,
+      ownerId: uid,
+      dependencies: widget.dependencies,
+    );
+    if (!mounted) return false;
+    if (!outcome.deleted) {
+      _notice(
+        outcome.errorMessage ?? "Couldn't delete the post. Please try again.",
+      );
+      return false;
+    }
+    _boardFeed.removePost(postId);
+    _notice(
+      outcome.mediaCleanupPending
+          ? 'Post deleted. Media cleanup pending.'
+          : 'Post deleted.',
+    );
+    return true;
+  }
+
+  /// P43: hide one post for this reader only. The server enforces the
+  /// per-reader filter, so the card can leave the feed immediately; the
+  /// author is never told. Returns true when the hide was stored.
+  Future<bool> _hidePost(Post post) async {
+    final String? id = post.id;
+    if (id == null || id.isEmpty) return false;
+    if (_uid == null) {
+      _notice('Sign in to hide a post.');
+      return false;
+    }
+    try {
+      await widget.dependencies.hideBoardPost(id);
+    } catch (_) {
+      if (!mounted) return false;
+      _notice("Couldn't hide that post. Try again.");
+      return false;
+    }
+    if (!mounted) return false;
+    _boardFeed.removePost(id);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Post hidden from your board.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => unawaited(_unhidePost(id)),
+        ),
+      ),
+    );
+    return true;
+  }
+
+  /// Undo for [_hidePost]: drops the hide row, then reloads so the post comes
+  /// back where the server puts it.
+  Future<void> _unhidePost(String postId) async {
+    try {
+      await widget.dependencies.unhideBoardPost(postId);
+    } catch (_) {
+      if (!mounted) return;
+      _notice(
+        "Couldn't unhide that post. Open Profile → Hidden posts to retry.",
+      );
+      return;
+    }
+    if (!mounted) return;
+    await _boardFeed.refresh();
+  }
+
+  /// P43: block the author of one post. Confirmed first; blocking is
+  /// symmetric server-side, so their posts disappear for both accounts.
+  Future<bool> _blockAuthor(Post post) async {
+    final ModerationService? moderation = widget.dependencies.moderation;
+    final String? uid = _uid;
+    final String authorId = post.userId;
+    if (moderation == null || uid == null) return false;
+    if (authorId.isEmpty || authorId == uid) return false;
+    final String label = post.author?.label ?? 'this traveller';
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialog) => AlertDialog(
+        title: Text('Block $label?'),
+        content: const Text(
+          'You will not see their posts and they will not see yours. You can '
+          'unblock them from Profile → Blocked accounts.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return false;
+    try {
+      await moderation.blockUser(authorId);
+    } catch (_) {
+      if (!mounted) return false;
+      _notice("Couldn't block this account. Try again.");
+      return false;
+    }
+    if (!mounted) return false;
+    _notice('$label blocked.');
+    await _boardFeed.refresh();
+    return true;
+  }
+
   /// P43: opens the staff console. Every capability is re-checked on the
   /// server; this stack is only navigation, so a non-staff account lands on
   /// the neutral "Not available" gate and sees no queue.
@@ -442,37 +599,68 @@ class _HomeShellState extends State<HomeShell> {
   /// P42: opens one post (permanent link target) inside the Board tab.
   void _openPost(String postId) {
     if (postId.isEmpty) return;
-    final String? uid = _uid;
     _keys[2].currentState?.push(
-      MaterialPageRoute<void>(
-        builder: (_) => BoardPostScreen(
-          postId: postId,
-          fetchPost: widget.dependencies.fetchBoardPostById,
-          imageUrlFor: widget.dependencies.boardImageUrl,
-          resolveAttachmentUrl: widget.dependencies.boardAttachmentUrl,
-          openExternal: openExternalHttps,
-          currentUserId: uid,
-          fetchReactions: widget.dependencies.fetchBoardReactions,
-          upsertReaction: widget.dependencies.upsertBoardReaction,
-          deleteReaction: widget.dependencies.deleteBoardReaction,
-          fetchRatings: widget.dependencies.fetchBoardRatings,
-          upsertRating: widget.dependencies.upsertBoardRating,
-          deleteRating: widget.dependencies.deleteBoardRating,
-          fetchComments: widget.dependencies.fetchComments,
-          addComment: widget.dependencies.addCommentRow,
-          deleteComment: widget.dependencies.deleteCommentRow,
-          addReply: widget.dependencies.addCommentReplyRow,
-          updateComment: widget.dependencies.updateCommentRow,
-          onReportComment: _reportComment,
-          commentEvents: _commentEvents?.stream,
-          reactionEvents: _reactionEvents?.stream,
-          ratingEvents: _ratingEvents?.stream,
-          onShare: _sharePost,
-          onCopyLink: _copyPostLink,
-          onReportPost: _reportPost,
-          onOpenProfile: _openProfile,
-        ),
-      ),
+      MaterialPageRoute<void>(builder: (_) => _postScreen(postId)),
+    );
+  }
+
+  /// One permalink screen with every card seam wired, so the feed, a public
+  /// profile and a re-opened post all behave identically.
+  BoardPostScreen _postScreen(String postId) {
+    final String? uid = _uid;
+    return BoardPostScreen(
+      postId: postId,
+      fetchPost: widget.dependencies.fetchBoardPostById,
+      imageUrlFor: widget.dependencies.boardImageUrl,
+      resolveAttachmentUrl: widget.dependencies.boardAttachmentUrl,
+      openExternal: openExternalHttps,
+      currentUserId: uid,
+      fetchReactions: widget.dependencies.fetchBoardReactions,
+      upsertReaction: widget.dependencies.upsertBoardReaction,
+      deleteReaction: widget.dependencies.deleteBoardReaction,
+      fetchRatings: widget.dependencies.fetchBoardRatings,
+      upsertRating: widget.dependencies.upsertBoardRating,
+      deleteRating: widget.dependencies.deleteBoardRating,
+      fetchComments: widget.dependencies.fetchComments,
+      addComment: widget.dependencies.addCommentRow,
+      deleteComment: widget.dependencies.deleteCommentRow,
+      addReply: widget.dependencies.addCommentReplyRow,
+      updateComment: widget.dependencies.updateCommentRow,
+      onReportComment: _reportComment,
+      commentEvents: _commentEvents?.stream,
+      reactionEvents: _reactionEvents?.stream,
+      ratingEvents: _ratingEvents?.stream,
+      onShare: _sharePost,
+      onCopyLink: _copyPostLink,
+      onReportPost: _reportPost,
+      onEditPost: (Post post) async {
+        await _editPost(post);
+        if (!mounted) return;
+        // The composer popped itself; replace this permalink with a fresh
+        // fetch so the edited body is what the reader sees.
+        _keys[2].currentState?.pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => _postScreen(postId)),
+        );
+      },
+      onDeletePost: (Post post) async {
+        if (!await _deletePost(post)) return;
+        if (!mounted) return;
+        final NavigatorState? nav = _keys[2].currentState;
+        if (nav != null && nav.canPop()) nav.pop();
+      },
+      onHidePost: (Post post) async {
+        if (!await _hidePost(post)) return;
+        if (!mounted) return;
+        final NavigatorState? nav = _keys[2].currentState;
+        if (nav != null && nav.canPop()) nav.pop();
+      },
+      onBlockAuthor: (Post post) async {
+        if (!await _blockAuthor(post)) return;
+        if (!mounted) return;
+        final NavigatorState? nav = _keys[2].currentState;
+        if (nav != null && nav.canPop()) nav.pop();
+      },
+      onOpenProfile: _openProfile,
     );
   }
 
@@ -1053,6 +1241,13 @@ class _HomeShellState extends State<HomeShell> {
                   onShare: _sharePost,
                   onCopyLink: _copyPostLink,
                   onReportPost: _reportPost,
+                  // P43 card menu: the card shows author actions (edit/delete)
+                  // for your own posts and reader actions (hide/report/block)
+                  // for everyone else's, using `currentUserId` above.
+                  onEditPost: _editPost,
+                  onDeletePost: _deletePost,
+                  onHidePost: _hidePost,
+                  onBlockAuthor: _blockAuthor,
                   onOpenProfile: _openProfile,
                   onCompose: () {
                     _keys[2].currentState?.pushNamed(
@@ -1124,6 +1319,18 @@ class _HomeShellState extends State<HomeShell> {
                             MaterialPageRoute<void>(
                               builder: (_) =>
                                   BlockedUsersScreen(service: moderation),
+                            ),
+                          );
+                        },
+                  onOpenHiddenPosts: uid == null
+                      ? null
+                      : () {
+                          _keys[3].currentState?.push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => HiddenPostsScreen(
+                                fetch: widget.dependencies.fetchHiddenPosts,
+                                unhide: widget.dependencies.unhideBoardPost,
+                              ),
                             ),
                           );
                         },

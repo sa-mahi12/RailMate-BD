@@ -344,3 +344,78 @@ which is the intended safe failure mode.
    `supabase_realtime`) and `20261120000001_telegram_phone_verification` (no
    Telegram tables exist). `supabase db push` would try to apply the Telegram one,
    so keep using explicit per-file applies until that is reconciled.
+
+## 10. Follow-up apply — 2026-12-02 (`post_hides`) and the data wipe
+
+Owner instruction: delete all test/account data once, then give every object the
+right controls for each audience. Plan and audit: `docs/P43_INTERACTION_CONTROLS.md`.
+
+### 10.1 Backup and wipe
+
+- Backup schema created **before** any delete: `backup_prewipe_20261202`
+  (posts 6, profiles 13, auth users 13, storage object rows 19, plus dependants).
+- Deleted in FK-safe order: moderation actions/reports/cases, reactions, ratings,
+  comments, reports, attachments, posts, blocks, sanctions, cleanup rows, then
+  `trip_seats.booking_id` nulled, then booking seats/passengers/bookings, then
+  the 12 non-admin accounts, then the 19 `post-media` object rows.
+- Kept: the owner's `ADMIN` account and all demo timetable data.
+
+Verified after the wipe:
+
+| Check | Result |
+| --- | --- |
+| `auth.users` / `profiles` / `usernames` | 1 / 1 / 1 |
+| `posts` / `post_attachments` / `post_comments` / `post_reactions` / `post_ratings` | 0 / 0 / 0 / 0 / 0 |
+| `post_hides` | 0 |
+| `moderation_reports` / `post_reports` / `user_reports` | 0 / 0 / 0 |
+| `bookings` | 0 |
+| `storage.objects` where `bucket_id = 'post-media'` | 0 |
+| `staff_roles` | 1 (`ADMIN`) |
+| `trips` / `stations` / `trip_seats` | 1994 / 24 / 79 640 |
+| `backup_prewipe_20261202.posts` | 6 |
+
+Open: the 27 MB the deleted `post-media` rows pointed at may still exist in the
+private bucket. The Storage API needs a service key this session does not hold,
+so the object **rows** are gone but the **bytes** are not confirmed deleted. The
+bucket is private and nothing references those paths.
+
+### 10.2 Migration `20261202000001_p43_post_hides`
+
+Applied with MCP `apply_migration`, name `p43_post_hides`; the history row was
+normalised from the MCP timestamp to the repo prefix `20261202000001`.
+
+Objects:
+
+| Object | Kind | Notes |
+| --- | --- | --- |
+| `public.post_hides` | table | PK `(user_id, post_id)`, cascade on both FKs, index on `post_id` |
+| `post_hides_read_own` / `_insert_own` / `_delete_own` | policies | own rows only; `anon` has no grant |
+| `public.is_post_hidden(uuid)` | function | definer, stable; `false` for anon |
+| `posts_read` (replaced) | policy | visible-or-own **and** not blocked **and** not hidden by the caller |
+| `public.my_hidden_posts()` | function | definer, authenticated only, newest hide first |
+
+`is_post_hidden` is the only new function anon may execute: the `posts_read`
+policy calls it while evaluating an anon select, and it always returns `false`
+when `auth.uid()` is null. `my_hidden_posts` is authenticated-only.
+
+Rollback is in the migration header (restore the previous `posts_read`, drop the
+two functions, drop the table).
+
+### 10.3 Probes (JWT claims, not the app)
+
+| Probe | Result |
+| --- | --- |
+| hide → `select count(*) from posts where id = …` as the hider | `0` |
+| `is_post_hidden(id)` | `true` |
+| `my_hidden_posts()` | 1 row with `body`, `author`, `hidden_at` |
+| unhide → count | `1` |
+| anon sees the post while the owner hides it | `1` (per-reader) |
+| probe rows cleaned | posts 0, hides 0 |
+
+### 10.4 Still open after §10
+
+1. Signed-in device pass for the new card menu, hide/undo, block and Hidden posts.
+2. Private `post-media` bytes may be orphaned (§10.1).
+3. The pre-existing history drift in §9.6.4 is unchanged.
+4. No release; `v1.0.0+29` preserved.
+

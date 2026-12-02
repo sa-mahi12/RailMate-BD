@@ -132,6 +132,14 @@ class BoardFeedScreen extends StatelessWidget {
   /// P42: report one post.
   final void Function(Post post)? onReportPost;
 
+  /// P43: author actions offered from the card menu.
+  final void Function(Post post)? onEditPost;
+  final void Function(Post post)? onDeletePost;
+
+  /// P43: reader actions offered from the card menu (hide is reversible).
+  final void Function(Post post)? onHidePost;
+  final void Function(Post post)? onBlockAuthor;
+
   /// P42: open the author's public profile.
   final void Function(Post post)? onOpenProfile;
 
@@ -162,6 +170,10 @@ class BoardFeedScreen extends StatelessWidget {
     this.onShare,
     this.onCopyLink,
     this.onReportPost,
+    this.onEditPost,
+    this.onDeletePost,
+    this.onHidePost,
+    this.onBlockAuthor,
     this.onOpenProfile,
   });
 
@@ -302,6 +314,14 @@ class BoardFeedScreen extends StatelessWidget {
               onReportPost: onReportPost == null
                   ? null
                   : () => onReportPost!(post),
+              onEditPost: onEditPost == null ? null : () => onEditPost!(post),
+              onDeletePost: onDeletePost == null
+                  ? null
+                  : () => onDeletePost!(post),
+              onHidePost: onHidePost == null ? null : () => onHidePost!(post),
+              onBlockAuthor: onBlockAuthor == null
+                  ? null
+                  : () => onBlockAuthor!(post),
               onOpenProfile: onOpenProfile == null
                   ? null
                   : () => onOpenProfile!(post),

@@ -35,6 +35,9 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback? onOpenBlockedUsers;
   final VoidCallback? onOpenModeration;
 
+  /// P43: posts this account hid for itself (reversible, author never told).
+  final VoidCallback? onOpenHiddenPosts;
+
   /// Route name for guard-friendly navigation (wired by F16).
   static const String routeName = '/profile';
 
@@ -45,6 +48,7 @@ class ProfileScreen extends StatelessWidget {
     this.onOpenMyReports,
     this.onOpenBlockedUsers,
     this.onOpenModeration,
+    this.onOpenHiddenPosts,
   });
 
   void _openKeySetup(BuildContext context) {
@@ -189,6 +193,7 @@ class ProfileScreen extends StatelessWidget {
                 ],
                 if (onOpenMyReports != null ||
                     onOpenBlockedUsers != null ||
+                    onOpenHiddenPosts != null ||
                     onOpenModeration != null) ...<Widget>[
                   AuthSheet(
                     child: Column(
@@ -204,6 +209,12 @@ class ProfileScreen extends StatelessWidget {
                             icon: Icons.block_outlined,
                             label: 'Blocked accounts',
                             onTap: onOpenBlockedUsers!,
+                          ),
+                        if (onOpenHiddenPosts != null)
+                          _SafetyRow(
+                            icon: Icons.visibility_off_outlined,
+                            label: 'Hidden posts',
+                            onTap: onOpenHiddenPosts!,
                           ),
                         if (onOpenModeration != null)
                           _SafetyRow(

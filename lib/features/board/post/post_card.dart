@@ -66,6 +66,18 @@ class BoardPostCard extends StatelessWidget {
   /// Open the author's public profile page.
   final VoidCallback? onOpenProfile;
 
+  /// Author-only: open the prefilled editor.
+  final VoidCallback? onEditPost;
+
+  /// Author-only: confirm and delete this post.
+  final VoidCallback? onDeletePost;
+
+  /// Reader-only: hide this post for the current account (reversible).
+  final VoidCallback? onHidePost;
+
+  /// Reader-only: block the author from this card.
+  final VoidCallback? onBlockAuthor;
+
   /// Test seam: provider embeds are skipped when false.
   final bool allowEmbeds;
 
@@ -95,6 +107,10 @@ class BoardPostCard extends StatelessWidget {
     this.onCopyLink,
     this.onReportPost,
     this.onOpenProfile,
+    this.onEditPost,
+    this.onDeletePost,
+    this.onHidePost,
+    this.onBlockAuthor,
     this.allowEmbeds = true,
   });
 
@@ -115,8 +131,19 @@ class BoardPostCard extends StatelessWidget {
       post.id != null &&
       post.id!.isNotEmpty;
 
-  bool get _hasActions =>
-      onShare != null || onCopyLink != null || onReportPost != null;
+  bool get _hasActions => onShare != null || onCopyLink != null;
+
+  /// True when the signed-in reader wrote this post, so the menu offers the
+  /// author actions (edit/delete) instead of the reader actions (hide/report/
+  /// block). Unknown viewer (null uid) counts as a reader.
+  bool get _isAuthor {
+    final String? uid = currentUserId;
+    return uid != null && uid.isNotEmpty && uid == post.userId;
+  }
+
+  bool get _hasMenu => _isAuthor
+      ? (onEditPost != null || onDeletePost != null)
+      : (onHidePost != null || onReportPost != null || onBlockAuthor != null);
 
   @override
   Widget build(BuildContext context) {
@@ -137,8 +164,20 @@ class BoardPostCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (post.author != null) ...<Widget>[
-            _authorHeader(context),
+          // Controls never depend on the author card being loaded: a row with
+          // no public profile still offers its menu, just without a header.
+          if (post.author != null || _hasMenu) ...<Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: post.author != null
+                      ? _authorHeader(context)
+                      : const SizedBox.shrink(),
+                ),
+                if (_hasMenu) _postMenu(context),
+              ],
+            ),
             const SizedBox(height: 10),
           ],
           Text(post.body, style: const TextStyle(fontSize: 14)),
@@ -387,14 +426,83 @@ class BoardPostCard extends StatelessWidget {
             label: const Text('Copy link', style: TextStyle(fontSize: 12)),
           ),
         const Spacer(),
-        if (onReportPost != null)
-          IconButton(
-            tooltip: 'Report post',
-            visualDensity: VisualDensity.compact,
-            onPressed: onReportPost,
-            icon: const Icon(Icons.flag_outlined, size: 16),
+      ],
+    );
+  }
+
+  /// One overflow menu instead of scattered icons: the author sees edit/delete,
+  /// every other reader sees hide/report/block. Items are built only when the
+  /// host wired the seam, so a read-only card shows no menu at all.
+  Widget _postMenu(BuildContext context) {
+    return PopupMenuButton<_PostMenuAction>(
+      key: ValueKey<String>('post-menu-${post.id}'),
+      tooltip: 'Post actions',
+      icon: const Icon(Icons.more_horiz, size: 20),
+      padding: EdgeInsets.zero,
+      onSelected: (_PostMenuAction action) {
+        switch (action) {
+          case _PostMenuAction.edit:
+            onEditPost?.call();
+          case _PostMenuAction.delete:
+            onDeletePost?.call();
+          case _PostMenuAction.hide:
+            onHidePost?.call();
+          case _PostMenuAction.report:
+            onReportPost?.call();
+          case _PostMenuAction.block:
+            onBlockAuthor?.call();
+        }
+      },
+      itemBuilder: (BuildContext context) => <PopupMenuEntry<_PostMenuAction>>[
+        if (_isAuthor && onEditPost != null)
+          const PopupMenuItem<_PostMenuAction>(
+            value: _PostMenuAction.edit,
+            child: _MenuItem(icon: Icons.edit_outlined, label: 'Edit post'),
+          ),
+        if (_isAuthor && onDeletePost != null)
+          const PopupMenuItem<_PostMenuAction>(
+            value: _PostMenuAction.delete,
+            child: _MenuItem(icon: Icons.delete_outline, label: 'Delete post'),
+          ),
+        if (!_isAuthor && onHidePost != null)
+          const PopupMenuItem<_PostMenuAction>(
+            value: _PostMenuAction.hide,
+            child: _MenuItem(
+              icon: Icons.visibility_off_outlined,
+              label: 'Hide post',
+            ),
+          ),
+        if (!_isAuthor && onReportPost != null)
+          const PopupMenuItem<_PostMenuAction>(
+            value: _PostMenuAction.report,
+            child: _MenuItem(icon: Icons.flag_outlined, label: 'Report post'),
+          ),
+        if (!_isAuthor && onBlockAuthor != null)
+          const PopupMenuItem<_PostMenuAction>(
+            value: _PostMenuAction.block,
+            child: _MenuItem(icon: Icons.block, label: 'Block author'),
           ),
       ],
     );
   }
 }
+
+class _MenuItem extends StatelessWidget {
+  const _MenuItem({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 20, color: AppColors.secondaryText),
+        const SizedBox(width: 12),
+        Text(label),
+      ],
+    );
+  }
+}
+
+enum _PostMenuAction { edit, delete, hide, report, block }

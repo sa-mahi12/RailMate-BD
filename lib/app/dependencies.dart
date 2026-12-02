@@ -19,6 +19,7 @@ import '../features/board/list/cursor_page.dart';
 import '../features/board/media/post_attachment.dart';
 import '../features/board/media/signed_media_urls.dart';
 import '../features/board/post/post.dart';
+import '../features/board/post/hidden_posts_screen.dart' show HiddenPost;
 import '../features/board/post/post_media_cleanup.dart';
 import '../features/moderation/moderation_service.dart';
 import '../features/board/post/post_feed_state.dart';
@@ -399,6 +400,53 @@ class AppDependencies {
         .limit(limit)
         .timeout(const Duration(seconds: 15));
     return _hydratePosts(rows);
+  }
+
+  /// P43: hides one post for the signed-in reader only.
+  ///
+  /// The row is the reader's own preference (`post_hides` RLS); the author is
+  /// never told and no counter exists. The posts read policy then excludes it
+  /// for this account everywhere, so no client-side filtering is needed.
+  /// Upsert-ignore makes a repeat hide (another device that has not refreshed
+  /// yet) a success instead of a duplicate-key error.
+  Future<void> hideBoardPost(String postId) async {
+    final String? uid = _backend.auth.currentUser?.id;
+    if (uid == null || uid.isEmpty) {
+      throw StateError('Sign in to hide a post.');
+    }
+    await _backend
+        .from('post_hides')
+        .upsert(<String, dynamic>{
+          'user_id': uid,
+          'post_id': postId,
+        }, ignoreDuplicates: true)
+        .timeout(const Duration(seconds: 15));
+  }
+
+  /// Undo [hideBoardPost]: deletes the caller's own hide row.
+  Future<void> unhideBoardPost(String postId) async {
+    final String? uid = _backend.auth.currentUser?.id;
+    if (uid == null || uid.isEmpty) {
+      throw StateError('Sign in to change your hidden posts.');
+    }
+    await _backend
+        .from('post_hides')
+        .delete()
+        .eq('user_id', uid)
+        .eq('post_id', postId)
+        .timeout(const Duration(seconds: 15));
+  }
+
+  /// The caller's hidden posts, newest hide first (`my_hidden_posts()`).
+  Future<List<HiddenPost>> fetchHiddenPosts() async {
+    final Object? raw = await _backend
+        .rpc('my_hidden_posts')
+        .timeout(const Duration(seconds: 15));
+    final List<dynamic> rows = raw is List ? raw : const <dynamic>[];
+    return <HiddenPost>[
+      for (final dynamic row in rows)
+        HiddenPost.fromMap(Map<String, dynamic>.from(row as Map)),
+    ];
   }
 
   /// Authenticated post insert (RLS: own `user_id` only).

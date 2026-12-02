@@ -50,6 +50,10 @@ class BoardPostScreen extends StatefulWidget {
   final void Function(Post post)? onShare;
   final void Function(Post post)? onCopyLink;
   final void Function(Post post)? onReportPost;
+  final void Function(Post post)? onEditPost;
+  final void Function(Post post)? onDeletePost;
+  final void Function(Post post)? onHidePost;
+  final void Function(Post post)? onBlockAuthor;
   final void Function(Post post)? onOpenProfile;
 
   const BoardPostScreen({
@@ -78,6 +82,10 @@ class BoardPostScreen extends StatefulWidget {
     this.onShare,
     this.onCopyLink,
     this.onReportPost,
+    this.onEditPost,
+    this.onDeletePost,
+    this.onHidePost,
+    this.onBlockAuthor,
     this.onOpenProfile,
   });
 
@@ -193,6 +201,18 @@ class _BoardPostScreenState extends State<BoardPostScreen> {
           onReportPost: widget.onReportPost == null
               ? null
               : () => widget.onReportPost!(post),
+          onEditPost: widget.onEditPost == null
+              ? null
+              : () => widget.onEditPost!(post),
+          onDeletePost: widget.onDeletePost == null
+              ? null
+              : () => widget.onDeletePost!(post),
+          onHidePost: widget.onHidePost == null
+              ? null
+              : () => widget.onHidePost!(post),
+          onBlockAuthor: widget.onBlockAuthor == null
+              ? null
+              : () => widget.onBlockAuthor!(post),
           onOpenProfile: widget.onOpenProfile == null
               ? null
               : () => widget.onOpenProfile!(post),

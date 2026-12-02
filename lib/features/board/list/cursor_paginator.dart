@@ -102,6 +102,20 @@ class CursorPaginator<T> {
     return true;
   }
 
+  /// Drops one already-loaded row by id (e.g. the reader hid that post) and
+  /// returns true when a row was removed. The id stays in the seen set so a
+  /// concurrent page fetch cannot re-add it to the same session.
+  bool removeById(String id) {
+    if (id.isEmpty) return false;
+    final List<T> next = <T>[
+      for (final T row in rows)
+        if (idOf(row) != id) row,
+    ];
+    if (next.length == rows.length) return false;
+    rows = List<T>.unmodifiable(next);
+    return true;
+  }
+
   /// Drops all loaded state back to pristine idle.
   void reset() {
     status = CursorPaginatorStatus.idle;
