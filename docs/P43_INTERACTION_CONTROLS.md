@@ -39,6 +39,10 @@ Deliberate asymmetries, with reasons:
   staff decision changes visibility.
 - **No seen-by, no hide counters, no ratings of people.** Hiding is invisible by
   construction; there is no number for an author to read.
+- **The public website stays read-only.** `site/` has no session, so its feed,
+  permalinks and timetable render content without hide/report/block; those
+  controls live in the app, where an account exists. The site still shows the
+  `Edited` marker from `edited_at`.
 
 ---
 
