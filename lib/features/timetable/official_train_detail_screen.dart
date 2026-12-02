@@ -100,7 +100,7 @@ class OfficialTrainDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.s12),
                 Text(
-                  'Published journey time: ${_durationLabel(train.durationMinutes)}'
+                  'Published journey time: ${formatDurationLabel(train.durationMinutes)}'
                   '${train.overnightInferred ? ' (arrival time is on the next day; inferred from the two published times)' : ''}',
                   style: AppTypography.body,
                 ),
@@ -411,16 +411,4 @@ String _classLabel(String serviceClass) {
     default:
       return serviceClass;
   }
-}
-
-String _durationLabel(int minutes) {
-  final int hours = minutes ~/ 60;
-  final int rest = minutes % 60;
-  if (hours == 0) {
-    return '$rest min';
-  }
-  if (rest == 0) {
-    return '${hours}h';
-  }
-  return '${hours}h ${rest}m';
 }

@@ -304,8 +304,57 @@ void main() {
       expect(find.textContaining('published timetable'), findsWidgets);
       expect(find.text('126 services'), findsOneWidget);
       expect(find.textContaining('Upakul Express'), findsWidgets);
-      expect(find.textContaining('Off: Monday'), findsWidgets);
+      expect(find.textContaining('Weekly off: Monday'), findsWidgets);
     });
+
+    testWidgets(
+      'cards stay on three lines and do not overflow a narrow phone',
+      (WidgetTester tester) async {
+        final OfficialTrain jamuna = dataset.trains.firstWhere(
+          (OfficialTrain t) => t.trainNumber == '746',
+        );
+        final Finder card = find.byKey(
+          ValueKey<String>('train-card-${jamuna.id}'),
+        );
+
+        for (final double width in <double>[360, 390]) {
+          tester.view.physicalSize = Size(width, 2400);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            MaterialApp(
+              home: OfficialTimetableScreen(repository: _repository()),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // The result header and the two half-width filter columns used to
+          // overflow here; a RenderFlex overflow throws in a widget test.
+          expect(tester.takeException(), isNull);
+
+          expect(card, findsOneWidget);
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.textContaining('No weekly off day published'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.textContaining('Eastern PDF p'),
+            ),
+            findsOneWidget,
+            reason: 'the card must carry the published provenance it promises',
+          );
+          expect(
+            find.descendant(of: card, matching: find.textContaining('6h')),
+            findsOneWidget,
+          );
+        }
+      },
+    );
 
     testWidgets('shows an honest empty state for an impossible route', (
       WidgetTester tester,

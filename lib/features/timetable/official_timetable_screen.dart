@@ -367,6 +367,11 @@ class _FilterCard extends StatelessWidget {
               Expanded(
                 child: DropdownButtonFormField<int>(
                   initialValue: filter.weekday,
+                  // Without this the button measures itself against its widest
+                  // menu item and overflowed the half-width column by 60 px at
+                  // 360 dp (measured 2026-12-02); the two station dropdowns
+                  // already set it.
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Travels on',
                     isDense: true,
@@ -496,13 +501,15 @@ class _ResultHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Wrap(
+      spacing: AppSpacing.s8,
+      runSpacing: AppSpacing.s4,
+      alignment: WrapAlignment.spaceBetween,
       children: <Widget>[
         Text(
           count == 1 ? '1 service' : '$count services',
           style: AppTypography.sectionTitle,
         ),
-        const Spacer(),
         Text(
           filter.includeNonPublished ? 'including phased' : 'published only',
           style: AppTypography.caption,
@@ -526,6 +533,7 @@ class _TrainCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      key: ValueKey<String>('train-card-${train.id}'),
       color: AppColors.surface,
       borderRadius: AppRadii.cardRadius,
       child: InkWell(
@@ -540,7 +548,14 @@ class _TrainCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Row(
+              // Three lines per service, mirroring the public page: the names
+              // wrap inline instead of each taking a row, the times and stations
+              // share one line, and the chips collapse into a single meta line.
+              // Before this the card was 197 dp at 360 dp wide.
+              Wrap(
+                spacing: AppSpacing.s8,
+                runSpacing: AppSpacing.s4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   Text(
                     train.trainNumber,
@@ -548,72 +563,58 @@ class _TrainCard extends StatelessWidget {
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Expanded(
-                    child: Text(
-                      train.displayName,
-                      style: AppTypography.cardTitle,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                  Text(train.displayName, style: AppTypography.cardTitle),
+                  if (train.nameBn != null && train.nameEn != null)
+                    Text(train.nameBn!, style: AppTypography.caption),
                   if (train.isPhased)
                     _Chip(label: 'Phased', color: AppColors.mutedText),
+                  if (train.isInternational)
+                    _Chip(label: 'International', color: AppColors.primary),
                 ],
               ),
-              if (train.nameBn != null && train.nameEn != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(train.nameBn!, style: AppTypography.caption),
-                ),
-              const SizedBox(height: AppSpacing.s8),
-              Row(
+              const SizedBox(height: AppSpacing.s4),
+              Wrap(
+                spacing: AppSpacing.s4,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  Expanded(
-                    child: _Endpoint(
-                      time: train.originDeparture,
-                      station: dataset.stationName(train.originStation),
-                      alignment: CrossAxisAlignment.start,
+                  Text(
+                    train.originDeparture,
+                    style: AppTypography.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
                     ),
+                  ),
+                  Text(
+                    dataset.stationName(train.originStation),
+                    style: AppTypography.metadata,
                   ),
                   const Icon(
                     Icons.arrow_forward,
-                    size: 16,
+                    size: 14,
                     color: AppColors.secondaryText,
                   ),
-                  Expanded(
-                    child: _Endpoint(
-                      time: train.destinationArrival,
-                      station: dataset.stationName(train.destinationStation),
-                      alignment: CrossAxisAlignment.end,
-                      nextDay: train.overnightInferred,
+                  Text(
+                    train.destinationArrival,
+                    style: AppTypography.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
                     ),
                   ),
+                  Text(
+                    dataset.stationName(train.destinationStation),
+                    style: AppTypography.metadata,
+                  ),
+                  if (train.overnightInferred)
+                    Text('next day (inferred)', style: AppTypography.caption),
                 ],
               ),
-              const SizedBox(height: AppSpacing.s8),
-              Wrap(
-                spacing: AppSpacing.s8,
-                runSpacing: AppSpacing.s4,
-                children: <Widget>[
-                  _Chip(
-                    label: train.offDays.isEmpty
-                        ? 'No weekly off day published'
-                        : 'Off: ${train.offDays.map(weekdayLabel).join(', ')}',
-                    color: train.offDays.isEmpty
-                        ? AppColors.success
-                        : AppColors.secondaryText,
-                  ),
-                  _Chip(
-                    label: _zoneLabel(train.zone),
-                    color: AppColors.secondaryText,
-                  ),
-                  if (train.isInternational)
-                    const _Chip(
-                      label: 'International',
-                      color: AppColors.primary,
-                    ),
-                ],
-              ),
+              const SizedBox(height: AppSpacing.s4),
+              Text(_cardFacts(train), style: AppTypography.caption),
             ],
           ),
         ),
@@ -622,35 +623,19 @@ class _TrainCard extends StatelessWidget {
   }
 }
 
-class _Endpoint extends StatelessWidget {
-  const _Endpoint({
-    required this.time,
-    required this.station,
-    required this.alignment,
-    this.nextDay = false,
-  });
-
-  final String time;
-  final String station;
-  final CrossAxisAlignment alignment;
-  final bool nextDay;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: alignment,
-      children: <Widget>[
-        Text(
-          time,
-          style: AppTypography.cardTitle.copyWith(
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-          ),
-        ),
-        Text(station, style: AppTypography.metadata),
-        if (nextDay) Text('next day (inferred)', style: AppTypography.caption),
-      ],
-    );
-  }
+/// The only per-service facts left on a card, plus the provenance the screen
+/// promises. The constant "intermediate stops are not published" fact is stated
+/// once in the filter card, not on all 126 cards.
+String _cardFacts(OfficialTrain train) {
+  final String offDays = train.offDays.isEmpty
+      ? 'No weekly off day published'
+      : 'Weekly off: ${train.offDays.map(weekdayLabel).join(', ')}';
+  final String document = train.source.document == 'eastern'
+      ? 'Eastern'
+      : 'Western';
+  return '$offDays · ${formatDurationLabel(train.durationMinutes)} · '
+      '${_zoneLabel(train.zone)} · '
+      '$document PDF p${train.source.page} r${train.source.serial}';
 }
 
 class _Chip extends StatelessWidget {

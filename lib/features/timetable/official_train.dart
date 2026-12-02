@@ -391,6 +391,21 @@ String formatMinutes(int minutes) {
   return '$hh:$mm';
 }
 
+/// Journey time as printed on the card and detail screen: `6h`, `6h 10m`,
+/// `45 min`. Shared so the list, the detail screen and the public page cannot
+/// describe the same row differently.
+String formatDurationLabel(int minutes) {
+  final int hours = minutes ~/ 60;
+  final int rest = minutes % 60;
+  if (hours == 0) {
+    return '$rest min';
+  }
+  if (rest == 0) {
+    return '${hours}h';
+  }
+  return '${hours}h ${rest}m';
+}
+
 // --- strict JSON helpers -------------------------------------------------
 
 String _string(Map<String, dynamic> json, String key) {
