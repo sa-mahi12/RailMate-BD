@@ -58,14 +58,22 @@ function renderBanner(data) {
     null,
     `Timetable No. ${data.timetable_number} · effective ${formatDate(data.effective_from)}`,
   );
-  const notice = el('p', null, data.notice);
   const coverage = el('p', 'timetable-meta', coverageLine(data));
   const checked = el(
     'p',
     'timetable-meta',
     `Last checked ${formatDate(data.last_verified)} · rows transcribed from the published PDFs`,
   );
-  provenance.append(title, notice, coverage, checked);
+  // The page header already carries the long "not live running status" notice,
+  // so the banner repeats only what the cards do not: coverage and the two
+  // standing gaps. Intermediate stops are not published for these services, and
+  // saying it once here is honest without printing it on all 126 cards.
+  const stops = el(
+    'p',
+    'timetable-meta',
+    'Each service is listed by its published origin and destination only; intermediate stops are not published.',
+  );
+  provenance.append(title, coverage, checked, stops);
   if (Array.isArray(data.coverage?.not_imported) && data.coverage.not_imported.length) {
     const gapText = data.coverage.not_imported
       .map((gap) => `${gap.section} (pages ${gap.pages})`)
@@ -83,25 +91,27 @@ function renderTrain(data, train) {
     el('span', 'timetable-number', train.train_number),
     el('span', 'timetable-name', train.name_en || train.name_bn || train.train_number),
   );
+  if (train.name_bn && train.name_en) {
+    head.append(el('span', 'timetable-name-bn', train.name_bn));
+  }
   if (train.operational_status !== 'published') {
     head.append(el('span', 'timetable-chip', 'Phased'));
   }
-  card.append(head);
-
-  if (train.name_bn && train.name_en) {
-    card.append(el('p', 'timetable-meta', train.name_bn));
+  if (train.service_class === 'international') {
+    head.append(el('span', 'timetable-chip', 'International'));
   }
+  card.append(head);
 
   const times = el('div', 'timetable-times');
   const origin = el('div');
   origin.append(
     el('strong', null, train.origin.departure),
-    el('span', 'timetable-meta', stationName(data, train.origin.station)),
+    el('span', 'timetable-station', stationName(data, train.origin.station)),
   );
   const destination = el('div', 'timetable-arrival');
   destination.append(
     el('strong', null, train.destination.arrival),
-    el('span', 'timetable-meta', stationName(data, train.destination.station)),
+    el('span', 'timetable-station', stationName(data, train.destination.station)),
   );
   if (isOvernight(train)) {
     destination.append(el('span', 'timetable-chip', 'next day (inferred)'));
@@ -109,36 +119,23 @@ function renderTrain(data, train) {
   times.append(origin, el('span', 'timetable-arrow', '→'), destination);
   card.append(times);
 
-  const facts = el('div', 'timetable-facts');
+  // One meta line instead of five chips: only the values that actually differ
+  // per service, plus the provenance the page promises. The constant
+  // "intermediate stops not published" fact is stated once in the banner note
+  // and again at the bottom of the page, not on all 126 cards.
   const offDays = train.off_days ?? [];
-  facts.append(
-    el(
-      'span',
-      'timetable-chip',
-      offDays.length
-        ? `Weekly off: ${offDays.join(', ')}`
-        : 'No weekly off day published',
-    ),
-    el('span', 'timetable-chip', train.zone === 'eastern' ? 'Eastern Zone' : 'Western Zone'),
-    el('span', 'timetable-chip', durationLabel(train)),
-  );
-  if (train.service_class === 'international') {
-    facts.append(el('span', 'timetable-chip', 'International'));
-  }
+  const facts = [
+    offDays.length
+      ? `Weekly off: ${offDays.join(', ')}`
+      : 'No weekly off day published',
+    durationLabel(train),
+    train.zone === 'eastern' ? 'Eastern Zone' : 'Western Zone',
+    `${train.source.document === 'eastern' ? 'Eastern' : 'Western'} PDF p${train.source.page} r${train.source.serial}`,
+  ];
   if (train.stops && train.stops.length > 0) {
-    facts.append(el('span', 'timetable-chip', `${train.stops.length} stops`));
-  } else {
-    facts.append(el('span', 'timetable-chip', 'Intermediate stops not published'));
+    facts.push(`${train.stops.length} stops`);
   }
-  card.append(facts);
-
-  card.append(
-    el(
-      'p',
-      'timetable-source',
-      `Source: ${train.source.document === 'eastern' ? 'Eastern' : 'Western'} Zone PDF, page ${train.source.page}, row ${train.source.serial}.`,
-    ),
-  );
+  card.append(el('p', 'timetable-facts', facts.join(' · ')));
   return card;
 }
 

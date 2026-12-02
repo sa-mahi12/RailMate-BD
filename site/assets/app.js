@@ -248,11 +248,14 @@ function attachmentNode(att) {
     const host = new URL(raw).hostname.replace(/^www\./, '');
     if (embed) {
       const frameHost = el('div', { class: 'embed' });
-      const button = el('button', {
-        class: 'load-embed',
-        type: 'button',
-        text: `Play ${providerFor(raw)} video (loads the provider player)`,
-      });
+      const button = el('button', { class: 'load-embed', type: 'button' }, [
+        el('span', { class: 'play-glyph', text: '\u25B6' }),
+        el('span', { class: 'play-label', text: `Play ${providerFor(raw)} video` }),
+        el('span', {
+          class: 'play-note',
+          text: 'The provider player loads only when you press play.',
+        }),
+      ]);
       button.addEventListener('click', () => {
         clear(frameHost);
         frameHost.append(

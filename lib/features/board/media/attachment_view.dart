@@ -27,6 +27,17 @@ typedef ResolveAttachmentUrl = String? Function(String storagePath);
 /// Opens an external HTTPS URL (url_launcher in production).
 typedef OpenExternalUrl = Future<bool> Function(String url);
 
+/// Tallest a feed attachment may render before it is capped.
+///
+/// Measured defect, 2026-12-01: a 480x856 phone video at full card width laid
+/// out 1269 px tall, and a 1080x1920 vertical clip 1265 px - each one taller
+/// than the viewport, so a single attachment pushed the rest of the thread off
+/// screen. Photos had the same problem because the image had no height bound.
+/// 420 dp keeps a portrait clip readable while leaving the card, its actions and
+/// the next post on the same screen; wide media is untouched because the cap
+/// only binds when the intrinsic height exceeds it.
+const double kBoardMediaMaxHeight = 420;
+
 /// Formats one attachment; returns a compact row for unsupported types.
 class BoardAttachmentView extends StatelessWidget {
   final PostAttachment attachment;
@@ -85,22 +96,27 @@ class BoardAttachmentView extends StatelessWidget {
   Widget _image(BuildContext context) {
     final String? url = _storageUrl;
     if (url == null) return _missing('Photo could not be loaded.');
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        url,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        semanticLabel: attachment.fileName,
-        loadingBuilder:
-            (BuildContext context, Widget child, ImageChunkEvent? p) {
-              if (p == null) return child;
-              return const SizedBox(
-                height: 140,
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              );
-            },
-        errorBuilder: (_, _, _) => _missing('Photo could not be loaded.'),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: kBoardMediaMaxHeight),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.network(
+          url,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          semanticLabel: attachment.fileName,
+          loadingBuilder:
+              (BuildContext context, Widget child, ImageChunkEvent? p) {
+                if (p == null) return child;
+                return const SizedBox(
+                  height: 140,
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              },
+          errorBuilder: (_, _, _) => _missing('Photo could not be loaded.'),
+        ),
       ),
     );
   }
@@ -354,11 +370,14 @@ class _BoardNetworkVideoState extends State<BoardNetworkVideo> {
       borderRadius: BorderRadius.circular(12),
       child: Column(
         children: <Widget>[
-          AspectRatio(
-            aspectRatio: controller.value.aspectRatio == 0
-                ? 16 / 9
-                : controller.value.aspectRatio,
-            child: VideoPlayer(controller),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: kBoardMediaMaxHeight),
+            child: AspectRatio(
+              aspectRatio: controller.value.aspectRatio == 0
+                  ? 16 / 9
+                  : controller.value.aspectRatio,
+              child: VideoPlayer(controller),
+            ),
           ),
           VideoProgressIndicator(controller, allowScrubbing: true),
           Row(
