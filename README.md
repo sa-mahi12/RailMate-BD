@@ -1,6 +1,6 @@
 # RailMate BD — source and CI repository
 
-P41 corrective source targets signed release `v1.0.0+28` on `main` only — no PRs, feature branches or worktrees. Owner setup and teacher acceptance remain pending where noted below. The `RailMate-BD-internal` repository holds requirements and evidence. Read `AGENTS.md` before any task.
+P44 source targets signed release `v1.0.0+30` on `main` only — no PRs, feature branches or worktrees; publication is owner-authorized and `+28` remains the latest published tag. Owner setup and teacher acceptance remain pending where noted below. The `RailMate-BD-internal` repository holds requirements and evidence. Read `AGENTS.md` before any task.
 
 ## What the app does
 
@@ -26,6 +26,8 @@ never in this repository. Technical reference:
 Releases are published to GitHub Releases, not just ephemeral CI artifacts, so they stay downloadable and update in place:
 
 Corrected release target: [v1.0.0+28](https://github.com/sa-mahi12/RailMate-BD/releases/tag/v1.0.0%2B28). Consult the release page and current requirements matrix for publication, artifact and runtime evidence. Historical [v1.0.0+27](https://github.com/sa-mahi12/RailMate-BD/releases/tag/v1.0.0%2B27), built from `8df1654`, is preserved unchanged and is not the corrected build. Its split x86_64 APK reports Android versionCode 4027.
+
+P44 source is versioned `1.0.0+30` and is **not published**. Its acceptance split (implemented / hosted / emulator / phone-deferred / owner-dependent) is in [`docs/P44_ACCEPTANCE.md`](docs/P44_ACCEPTANCE.md); security findings in [`docs/P44_SECURITY_REVIEW.md`](docs/P44_SECURITY_REVIEW.md); the migration ledger in [`docs/P44_DATABASE_GATE.md`](docs/P44_DATABASE_GATE.md).
 
 ```
 gh release view --repo sa-mahi12/RailMate-BD

@@ -17,6 +17,8 @@ import '../features/board/post/post_feed_realtime.dart';
 import '../features/board/post/post_feed_state.dart';
 import '../features/board/post/feed_screen.dart';
 import '../features/moderation/moderation.dart';
+import '../features/admin/staff_admin_screen.dart';
+import '../features/admin/staff_admin_service.dart';
 import 'board_edit_host.dart';
 import '../features/board/post/post_screen.dart';
 import '../features/board/profile/public_profile_screen.dart';
@@ -117,6 +119,21 @@ class _HomeShellState extends State<HomeShell> {
   RealtimeChannel? _attachmentChannel;
   bool _attachmentRefreshInFlight = false;
 
+  /// P44: a realtime `posts` INSERT carries only the row, not the joined
+  /// author card. One bounded reload enriches it instead of rendering a card
+  /// with no author.
+  bool _postEnrichRefreshInFlight = false;
+
+  /// P44: private per-account hide-sync channel.
+  ///
+  /// Table replication was rejected: Realtime cannot RLS-filter DELETE
+  /// payloads, so another account could see an unhide. A private Broadcast
+  /// topic (`hide-sync:<uid>`) is authorised by RLS on `realtime.messages`, so
+  /// only this account can read or write it. Events are hints only: the
+  /// database stays the source of truth and a reload still runs under RLS.
+  RealtimeChannel? _hideChannel;
+  String? _hideTopicUid;
+
   @override
   void initState() {
     super.initState();
@@ -132,6 +149,7 @@ class _HomeShellState extends State<HomeShell> {
     _subscribeReactionRealtime();
     _subscribeRatingRealtime();
     _subscribeAttachmentRealtime();
+    _syncHideChannel();
     // P43: retry Storage deletes that a previous session could not confirm.
     // Best-effort and silent: the My-posts screen still shows a pending banner
     // if a row remains, so nothing is claimed as deleted.
@@ -173,6 +191,16 @@ class _HomeShellState extends State<HomeShell> {
         onEvent: (BoardPostEvent event) {
           if (!mounted) return;
           applyPostEventToFeed(_boardFeed, event);
+          if (event.kind == BoardPostEventKind.insert &&
+              event.post?.author == null &&
+              !_postEnrichRefreshInFlight) {
+            _postEnrichRefreshInFlight = true;
+            unawaited(
+              _boardFeed.refresh().whenComplete(() {
+                _postEnrichRefreshInFlight = false;
+              }),
+            );
+          }
         },
       ),
     );
@@ -215,6 +243,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _onAuthChanged() {
+    _syncHideChannel();
     if (mounted) setState(() {});
   }
 
@@ -243,6 +272,73 @@ class _HomeShellState extends State<HomeShell> {
           },
         )
         .subscribe();
+  }
+
+  /// P44: attaches the private hide-sync topic for the signed-in account.
+  /// Called at startup and on every auth change, because the topic name
+  /// contains the account id.
+  ///
+  /// Table replication was rejected: Realtime cannot RLS-filter DELETE
+  /// payloads, so a live probe showed another account receiving an unhide.
+  /// A private Broadcast topic is authorised by RLS on `realtime.messages`,
+  /// so only this account can read or write it. Events are hints only: the
+  /// database stays the source of truth and a reload still runs under RLS.
+  void _syncHideChannel() {
+    final SupabaseClient? client = widget.dependencies.client;
+    final String? uid = _uid;
+    if (client == null || uid == null) {
+      final RealtimeChannel? stale = _hideChannel;
+      _hideChannel = null;
+      _hideTopicUid = null;
+      if (stale != null && client != null) {
+        unawaited(client.removeChannel(stale));
+      }
+      return;
+    }
+    if (_hideTopicUid == uid && _hideChannel != null) return;
+    final RealtimeChannel? previous = _hideChannel;
+    _hideChannel = null;
+    if (previous != null) unawaited(client.removeChannel(previous));
+    final RealtimeChannel channel = client.channel(
+      'hide-sync:$uid',
+      opts: const RealtimeChannelConfig(private: true),
+    );
+    _hideChannel = channel;
+    _hideTopicUid = uid;
+    channel
+        .onBroadcast(
+          event: 'hide',
+          callback: (Map<String, dynamic> payload) {
+            if (_hideChannel != channel) return;
+            final Object? raw = payload['post_id'];
+            if (raw is String && raw.isNotEmpty) _boardFeed.removePost(raw);
+          },
+        )
+        .onBroadcast(
+          event: 'unhide',
+          callback: (Map<String, dynamic> payload) {
+            if (_hideChannel != channel) return;
+            // Never guess where a restored row belongs: reload from the server.
+            unawaited(_boardFeed.refresh());
+          },
+        )
+        .subscribe();
+  }
+
+  /// Tells this account's other devices that the hide list changed.
+  void _sendHideSignal(String event, String postId) {
+    final RealtimeChannel? channel = _hideChannel;
+    if (channel == null) return;
+    unawaited(() async {
+      try {
+        await channel.sendBroadcastMessage(
+          event: event,
+          payload: <String, dynamic>{'post_id': postId},
+        );
+      } catch (_) {
+        // A missed hint only means the other device refreshes later.
+      }
+    }());
   }
 
   /// P42: native share sheet with the canonical permanent link.
@@ -459,6 +555,7 @@ class _HomeShellState extends State<HomeShell> {
     }
     if (!mounted) return false;
     _boardFeed.removePost(id);
+    _sendHideSignal('hide', id);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Post hidden from your board.'),
@@ -484,6 +581,7 @@ class _HomeShellState extends State<HomeShell> {
       return;
     }
     if (!mounted) return;
+    _sendHideSignal('unhide', postId);
     await _boardFeed.refresh();
   }
 
@@ -562,6 +660,19 @@ class _HomeShellState extends State<HomeShell> {
           ),
           onOpenCase: (String id) => openCase(consoleContext, id),
         ),
+      ),
+    );
+  }
+
+  /// P44: opens staff role administration. The screen itself is behind
+  /// [StaffGate] and `roles_manage`, and the database re-checks every call.
+  void _openStaffAdmin(BuildContext host, StaffAdminService staffAdmin) {
+    final ModerationService? moderation = widget.dependencies.moderation;
+    if (moderation == null) return;
+    Navigator.of(host).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            StaffAdminScreen(identityService: moderation, service: staffAdmin),
       ),
     );
   }
@@ -1109,6 +1220,12 @@ class _HomeShellState extends State<HomeShell> {
     if (attachments != null && client != null) {
       unawaited(client.removeChannel(attachments));
     }
+    final RealtimeChannel? hides = _hideChannel;
+    _hideChannel = null;
+    _hideTopicUid = null;
+    if (hides != null && client != null) {
+      unawaited(client.removeChannel(hides));
+    }
     unawaited(_boardEvents?.close());
     _boardEvents = null;
     unawaited(_commentEvents?.close());
@@ -1340,6 +1457,18 @@ class _HomeShellState extends State<HomeShell> {
                           final BuildContext? host = _keys[3].currentContext;
                           if (host == null) return;
                           _openModeration(host, moderation);
+                        },
+                  onOpenStaffAdmin:
+                      moderation == null ||
+                          widget.dependencies.staffAdmin == null
+                      ? null
+                      : () {
+                          final BuildContext? host = _keys[3].currentContext;
+                          if (host == null) return;
+                          _openStaffAdmin(
+                            host,
+                            widget.dependencies.staffAdmin!,
+                          );
                         },
                 ),
               ),

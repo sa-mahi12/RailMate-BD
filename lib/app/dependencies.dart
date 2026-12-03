@@ -22,6 +22,7 @@ import '../features/board/post/post.dart';
 import '../features/board/post/hidden_posts_screen.dart' show HiddenPost;
 import '../features/board/post/post_media_cleanup.dart';
 import '../features/moderation/moderation_service.dart';
+import '../features/admin/staff_admin_service.dart';
 import '../features/board/post/post_feed_state.dart';
 import '../features/board/profile/public_profile.dart';
 import '../features/board/ratings/rating.dart';
@@ -79,6 +80,10 @@ class AppDependencies {
   /// [StaffGate], and every call is re-authorised on the server.
   final ModerationService? moderation;
 
+  /// P44 staff role administration (RPC only). Null on hosts that did not
+  /// inject one; the screen is still behind [StaffGate] and `roles_manage`.
+  final StaffAdminService? staffAdmin;
+
   AppDependencies({
     this.client,
     required this.auth,
@@ -87,6 +92,7 @@ class AppDependencies {
     required this.phoneState,
     required this.telegramVerification,
     this.moderation,
+    this.staffAdmin,
   }) {
     telegramVerification.bindAuth(auth);
   }
@@ -115,6 +121,7 @@ class AppDependencies {
       // P41: phone verification through Telegram contact sharing. The bot
       // username and token live only in hosted Edge Function secrets.
       moderation: SupabaseModerationService(client),
+      staffAdmin: SupabaseStaffAdminService(client),
       telegramVerification: TelegramVerificationState(
         client: SupabaseTelegramVerificationClient(supabase: client),
         openLink: (String url) async {

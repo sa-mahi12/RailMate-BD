@@ -35,6 +35,9 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback? onOpenBlockedUsers;
   final VoidCallback? onOpenModeration;
 
+  /// P44: staff role administration (ADMIN only; the server re-checks).
+  final VoidCallback? onOpenStaffAdmin;
+
   /// P43: posts this account hid for itself (reversible, author never told).
   final VoidCallback? onOpenHiddenPosts;
 
@@ -48,6 +51,7 @@ class ProfileScreen extends StatelessWidget {
     this.onOpenMyReports,
     this.onOpenBlockedUsers,
     this.onOpenModeration,
+    this.onOpenStaffAdmin,
     this.onOpenHiddenPosts,
   });
 
@@ -124,7 +128,8 @@ class ProfileScreen extends StatelessWidget {
                           ),
                           textAlign: TextAlign.center,
                         ),
-                        if (user.email.isNotEmpty) ...<Widget>[
+                        if (user.email.isNotEmpty &&
+                            user.email != displayName) ...<Widget>[
                           const SizedBox(height: 4),
                           Text(
                             user.email,
@@ -153,22 +158,24 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 60),
-                  child: AuthSheet(
-                    child: Column(
-                      children: <Widget>[
-                        if (username != null && username.isNotEmpty)
-                          _ProfileRow(label: 'Username', value: '@$username'),
-                        if (user.phone != null && user.phone!.isNotEmpty)
-                          _ProfileRow(label: 'Phone', value: user.phone!),
-                        // Consumer gate: the raw Account ID (a database UUID) meant nothing to a
-                        // passenger, so the row was removed. Support flows use
-                        // the email/username above; nothing else needs the id.
-                      ],
+                if ((username != null && username.isNotEmpty) ||
+                    (user.phone != null && user.phone!.isNotEmpty))
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 60),
+                    child: AuthSheet(
+                      child: Column(
+                        children: <Widget>[
+                          if (username != null && username.isNotEmpty)
+                            _ProfileRow(label: 'Username', value: '@$username'),
+                          if (user.phone != null && user.phone!.isNotEmpty)
+                            _ProfileRow(label: 'Phone', value: user.phone!),
+                          // Consumer gate: the raw Account ID (a database UUID) meant nothing to a
+                          // passenger, so the row was removed. Support flows use
+                          // the email/username above; nothing else needs the id.
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 if (telegram != null) ...<Widget>[
                   const SizedBox(height: 12),
                   TelegramVerifySection(state: telegram!),
@@ -194,7 +201,8 @@ class ProfileScreen extends StatelessWidget {
                 if (onOpenMyReports != null ||
                     onOpenBlockedUsers != null ||
                     onOpenHiddenPosts != null ||
-                    onOpenModeration != null) ...<Widget>[
+                    onOpenModeration != null ||
+                    onOpenStaffAdmin != null) ...<Widget>[
                   AuthSheet(
                     child: Column(
                       children: <Widget>[
@@ -221,6 +229,12 @@ class ProfileScreen extends StatelessWidget {
                             icon: Icons.shield_outlined,
                             label: 'Moderation',
                             onTap: onOpenModeration!,
+                          ),
+                        if (onOpenStaffAdmin != null)
+                          _SafetyRow(
+                            icon: Icons.admin_panel_settings_outlined,
+                            label: 'Staff & roles',
+                            onTap: onOpenStaffAdmin!,
                           ),
                       ],
                     ),
