@@ -66,16 +66,23 @@ an instructor can check; only the instructor can mark either row PASS.
 **Observed**
 
 - Emulator (`+26`, historical): Dhaka tiles, zoom, marker popup, station switch.
+- Emulator (`+30`, 2026-12-05, signed x86_64 split whose SHA256 matches the
+  published asset): list -> Dhaka detail -> interactive guide. Leaflet/OSM tiles
+  rendered with zoom controls, a pinned marker popup "Dhaka (DAC) DEMONSTRATION
+  ONLY" and "Leaflet | © OpenStreetMap" attribution, plus the static-coordinate
+  disclaimer. Screenshot: `docs/qa/p45/signed-in/signed-station-guide-map.png`.
 
 **What is not yet done**
 
-- No new rendering observation on `+30` (the guide needs a signed-in session).
 - Instructor acceptance of the OSM/secure-origin substitution.
 
 ## R-21 - Modern frontend (context)
 
-Signed `v1.0.0+30` installs and launches on the API 36 emulator; the signed-in
-surface tour is the P44 run. The 26-item physical phone checklist is still
+Signed `v1.0.0+30` installs and launches on the API 36 emulator; a signed-in pass
+on the published x86_64 split (SHA256 `f9961422…c257547`, matching
+`SHA256SUMS.txt`) covered onboarding, login, home, station guide detail, the
+interactive Leaflet guide and the profile with the Telegram verification card
+(`docs/qa/p45/signed-in/`). The 26-item physical phone checklist is still
 unperformed because no phone is connected.
 
 ## R-23 - Generative AI (context)

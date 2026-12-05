@@ -162,9 +162,32 @@ data because both the metadata rows and the referencing tables are empty.
 
 Emulator: `flutter build apk --debug` from the `1.0.0+30` tree installed on
 `RailMate_API36` (`versionCode=30`, `versionName=1.0.0`) and launched to the
-unauthenticated home screen (`docs/qa/p45/emulator-launch.png`). This is a
-launch check only; the signed-in surface tour remains the P44 run, because P45
-changed no Dart UI code.
+unauthenticated home screen (`docs/qa/p45/emulator-launch.png`).
+
+### 5.1 Signed-in smoke run on the published binary
+
+Because the artifact the owner installs is the signed x86_64 split, the P45 pass
+also ran a signed-in smoke on that exact binary rather than on the debug build.
+The installed `base.apk` was pulled back off the emulator and hashed:
+
+`sha256 f99614227ed4b887b46bec593863648ae6a04a36a99a383c72666c90fc257547` =
+`./RailMate-BD-1.0.0-x86_64.apk` in the release `SHA256SUMS.txt`. So every
+screenshot below comes from the published, signed artifact, not a rebuild.
+
+A throw-away account (`p45.signin@example.test`, created and deleted in this run,
+never the owner's credentials) was used on `RailMate_API36`:
+
+| Surface | Observed | Evidence |
+|---|---|---|
+| Onboarding | three pages, `DEMONSTRATION ONLY` footer, Skip | `signed-home.png` after login |
+| Log in | email + password, real Supabase session | session reached the home tab |
+| Home | official-timetable card marked "not live status", academic demo booking, "Not an official Bangladesh Railway booking" | `docs/qa/p45/signed-in/signed-home.png` |
+| Station guide | list → Dhaka detail with facilities, static coordinates, demo helpline | `docs/qa/p45/signed-in/signed-station-guide-detail.png` |
+| Interactive guide | Leaflet/OpenStreetMap tiles render in the WebView with zoom, a pinned marker popup "Dhaka (DAC) DEMONSTRATION ONLY" and OSM attribution | `docs/qa/p45/signed-in/signed-station-guide-map.png` |
+| Profile | `Email verified`; phone section states "Telegram contact sharing - no SMS is sent", "Not verified yet", with the `Verify with Telegram` action | `docs/qa/p45/signed-in/signed-profile.png` |
+
+This is a UI/session observation on the emulator, not the 26-item physical-phone
+acceptance. The Telegram tap itself was not exercised here (see section 2).
 
 ## 6. Published release v1.0.0+30
 
