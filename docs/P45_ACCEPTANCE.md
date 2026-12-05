@@ -50,7 +50,7 @@ observation that the resolver finds a usable key pair on the host.
 Deployed versions: `book-trip` v2, `cancel-booking` v2,
 `telegram-challenge` v1, `telegram-webhook` v1.
 
-## 2. Telegram phone verification schema
+## 2. Telegram phone verification schema and bot
 
 `20261120000001_telegram_phone_verification` was applied through the approved
 MCP migration path. It created `public.phone_verifications` and
@@ -67,14 +67,47 @@ Verified hosted state:
 | `phone_verifications` exists, RLS on | yes |
 | `telegram_webhook_updates` exists, RLS on | yes |
 | `phone_verifications` policies | 1 (`select` own) |
-| `anon` can select either table | no |
+| `anon` can select either table | no (`42501 permission denied`) |
 | `authenticated` can select `phone_verifications` | yes |
 | `authenticated` can insert `phone_verifications` | no |
 | rows in either table after the probes | 0 / 0 |
 
+Bot: `@railmate_bd_verify_bot` ("RailMate BD Phone Verification") was created
+through BotFather in the owner's signed-in Telegram Web session. Description and
+`/start` command were set from the reviewed copy and group joining was disabled.
+The token was moved from the BotFather chat straight into the Supabase Edge
+Function secrets; it was never printed, logged or written to disk.
+
+Secrets now stored: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`
+(`railmate_bd_verify_bot`), `TELEGRAM_WEBHOOK_SECRET` (32 random bytes).
+
+Webhook: registered against
+`https://psuzlyingfmstnyfvlnj.supabase.co/functions/v1/telegram-webhook` with
+`allowed_updates=["message"]` and the shared secret. `getWebhookInfo` reports the
+expected URL, `pending_update_count=0` and no `last_error_message`.
+
+Live negative and positive probes:
+
+| Probe | Result |
+|---|---|
+| webhook, no secret header | `401 {"code":"UNAUTHORIZED"}` |
+| webhook, wrong secret | `401 {"code":"UNAUTHORIZED"}` |
+| webhook, correct secret, empty body | `400 {"code":"INVALID_UPDATE"}` (auth passed) |
+| challenge create, synthetic user | `200`, `deep_link` host `t.me`, path `/railmate_bd_verify_bot`, 42-char start param |
+| challenge cancel | `200 {"cancelled":1}` |
+| real Telegram `/start` update | processed once, bot replied in chat, `telegram_webhook_updates` row `completed`, duplicate-safe |
+
+One honest limitation observed: opening the link on Telegram Desktop sent a bare
+`/start` without the payload, so the bot correctly answered "This verification
+link has expired or is not valid. Open the RailMate BD app and tap Verify with
+Telegram again." The payload is preserved when the link is opened from the app
+(Android intent) or from inside Telegram; the failure path is the documented
+honest one. The contact-sharing step was deliberately not exercised, so no phone
+number was stored and `auth.users.phone_confirmed_at` was not touched.
+
 The full E.164 value is retained server-side because the webhook must validate
 and canonicalize the shared number and derive the mask; no client grant exposes
-it. `auth.users.phone_confirmed_at` is never written.
+it.
 
 ## 3. Migration ledger normalisation
 
@@ -153,23 +186,23 @@ APK, which is what the owner installs, is `30`.
 
 ## 7. Remaining owner actions
 
-1. Create the bot in BotFather (`@railmate_bd_verify_bot` if free) and set
-   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`.
-2. Register the webhook, then run the live contact test in
-   `docs/owner/telegram-setup.md` section 6.
-3. Decide on the legacy service-role key: disable it in Dashboard -> Settings ->
-   API keys once the functions have been redeployed against the modern keys
-   (they already are) and confirm no other consumer uses it.
-4. Publish `+30` when satisfied with the release gates.
-5. Keep `backup_prewipe_20261202` unless an explicit drop decision is made.
+1. Run the one acceptance step that needs a real personal number: open the app
+   with a throw-away test account, start a verification, and tap **Share my phone
+   number** only when you consent to that number being stored in the protected
+   verification record. Nothing else in the Telegram lane is pending.
+2. Decide on the legacy service-role/anonymous JWTs: disable them in Dashboard ->
+   Settings -> API keys once no other consumer uses them. The functions already
+   prefer the modern publishable/secret dictionaries.
+3. Enable leaked-password protection (Dashboard -> Auth -> Passwords).
+4. Keep `backup_prewipe_20261202` unless an explicit drop decision is made.
+5. Physical phone acceptance (26 checks).
 
 ## 8. What this report does not claim
 
-- No live Telegram bot, no contact sharing and no teacher acceptance: R-05 stays
-  PARTIAL.
+- No real contact sharing ran, so R-05 stays PARTIAL and no phone number was
+  stored; teacher acceptance is still required.
 - No physical phone run: the 26-item checklist is untouched.
 - No OpenRouter provider call.
-- No live Telegram contact proof.
 
 Signed `v1.0.0+30` is published from `375404b`; publication does not upgrade any
 requirement row by itself.

@@ -1,21 +1,29 @@
 # Telegram phone verification — owner setup (P41)
 
-Status (2026-12-05, P45): **schema and functions are hosted; the Telegram bot
-and live contact proof are still owner-blocked.** Migration
+Status (2026-12-05, P45): **fully wired; only the real contact-sharing test and
+teacher acceptance remain.** Migration
 `20261120000001_telegram_phone_verification` is applied on the hosted project
-(tables `phone_verifications` and `telegram_webhook_updates`, RLS enabled,
-`anon` revoked, `authenticated` read-own only). `telegram-challenge`
-(verify_jwt ON) and `telegram-webhook` (verify_jwt OFF, secret-header
-authenticated) are deployed from `47c8411`. Live negative probes: missing
-bearer token -> `401`; `{"action":"cancel"}` -> `200 {"cancelled":0}`;
-create -> `503 TELEGRAM_NOT_CONFIGURED`; webhook without the secret ->
-`500 SERVER_MISCONFIGURED` because `TELEGRAM_WEBHOOK_SECRET` is not set yet.
+(RLS enabled, `anon` revoked, `authenticated` read-own only, DML revoked).
+`telegram-challenge` (verify_jwt ON) and `telegram-webhook` (verify_jwt OFF,
+secret-header authenticated) are deployed from `47c8411`.
+Bot `@railmate_bd_verify_bot` ("RailMate BD Phone Verification") was created via
+BotFather with the reviewed description, the `start - Start phone verification`
+command and group joining disabled. `TELEGRAM_BOT_TOKEN`,
+`TELEGRAM_BOT_USERNAME` and `TELEGRAM_WEBHOOK_SECRET` are stored as hosted Edge
+Function secrets; the token was never printed, logged or written to disk.
+`setWebhook` succeeded against
+`https://psuzlyingfmstnyfvlnj.supabase.co/functions/v1/telegram-webhook` with
+`allowed_updates=["message"]`; `getWebhookInfo` shows `pending_update_count=0`
+and no last error. Live probes: no/incorrect secret -> `401`, correct secret with
+an empty body -> `400 INVALID_UPDATE`, challenge create -> `200` with a
+`t.me/railmate_bd_verify_bot` deep link, a real Telegram `/start` update was
+processed once and the bot replied.
 
-Sections 2 and 4 below are therefore already done and are kept as the record.
-The remaining owner work is: create the bot in BotFather, set the three
-secrets, register the webhook, then run the live contact test in section 6.
-Nothing below may be executed with the owner's personal contact without
-explicit consent at the moment of tapping **Share my phone number**.
+Sections 1-5 below are therefore already executed and are kept as the record.
+The only remaining step is the contact-sharing acceptance test in section 6: a
+throw-away test account starts the challenge, and the owner taps **Share my phone
+number** only with explicit consent at that moment. Nothing may store a personal
+number without that tap.
 
 Telegram contact sharing is the proposed **alternative to SMS OTP**. It is not
 an SMS check: no SMS is sent and `auth.users.phone_confirmed_at` is never

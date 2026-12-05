@@ -35,3 +35,22 @@ deno check (book-trip, cancel-booking, telegram-challenge, telegram-webhook) -> 
 deno test (supabase_keys 7, telegram, webhook handler) -> 40 passed
 deno fmt --check on the new resolver files -> pass
 site node --test -> 23 passed
+
+Telegram bot / webhook - 2026-12-05 (values redacted)
+Bot: @railmate_bd_verify_bot, created via BotFather in owner Telegram Web session
+Description and /start command set; group joining disabled.
+Secrets stored in hosted Edge Function secrets (token never printed or written to disk).
+
+setWebhook -> ok=true "Webhook was set"
+getWebhookInfo -> url_match=true pending=0 last_error="" allowed=message max_conn=40
+
+webhook POST no secret header      -> 401 {"code":"UNAUTHORIZED"}
+webhook POST wrong secret          -> 401 {"code":"UNAUTHORIZED"}
+webhook POST correct secret {}     -> 400 {"code":"INVALID_UPDATE"}
+challenge create (synthetic user)  -> 200, host t.me path /railmate_bd_verify_bot, start param len 42
+challenge cancel                   -> 200 {"cancelled":1}
+real Telegram /start update        -> one completed row in telegram_webhook_updates, bot replied in chat
+Telegram Desktop sent bare /start  -> bot replied "verification link has expired or is not valid" (honest fallback)
+
+No contact was shared; phone_verifications rows and the synthetic account were
+deleted after the probes (pv=0, tw=0, users=4).
