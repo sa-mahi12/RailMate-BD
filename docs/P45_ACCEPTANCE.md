@@ -199,7 +199,10 @@ APK, which is what the owner installs, is `30`.
    needs a coordinated change - ship the site and a new release against the
    publishable key, then disable. The four functions already prefer the modern
    dictionaries.
-3. Enable leaked-password protection (Dashboard -> Auth -> Passwords).
+3. Leaked-password protection is **plan-blocked**: the dashboard toggle exists
+   (Auth -> Providers -> Email) but saving it returns "available on Pro Plans and
+   up". The project stays on the free plan with the toggle off; nothing was
+   persisted. Captcha protection was inspected and left off.
 4. Keep `backup_prewipe_20261202` unless an explicit drop decision is made.
 5. Physical phone acceptance (26 checks).
 

@@ -54,3 +54,12 @@ Telegram Desktop sent bare /start  -> bot replied "verification link has expired
 
 No contact was shared; phone_verifications rows and the synthetic account were
 deleted after the probes (pv=0, tw=0, users=4).
+
+Auth configuration probes - 2026-12-05 (no settings persisted)
+Auth > Attack Protection / Auth > Providers > Email
+- leaked password protection toggle: present, initially off
+- saving it -> toast: "Failed to update auth configuration: Configuring leaked
+  password protection via HaveIBeenPwned.org is available on Pro Plans and up."
+- switch reverted; reload confirms aria-checked=false (still off)
+- captcha protection: inspected, switched on then Cancel; reload confirms off
+No auth configuration change was saved.
