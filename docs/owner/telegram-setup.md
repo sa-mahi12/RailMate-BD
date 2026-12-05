@@ -16,8 +16,10 @@ Function secrets; the token was never printed, logged or written to disk.
 `allowed_updates=["message"]`; `getWebhookInfo` shows `pending_update_count=0`
 and no last error. Live probes: no/incorrect secret -> `401`, correct secret with
 an empty body -> `400 INVALID_UPDATE`, challenge create -> `200` with a
-`t.me/railmate_bd_verify_bot` deep link, a real Telegram `/start` update was
-processed once and the bot replied.
+`t.me/railmate_bd_verify_bot` deep link, and two real Telegram `/start` taps
+arrived for that challenge. Each update was processed exactly once (deduped by
+`update_id`) and the bot replied - with the correct expiry message, because the
+taps came 12 minutes after the challenge was created and the TTL is 5 minutes.
 
 Sections 1-5 below are therefore already executed and are kept as the record.
 The only remaining step is the contact-sharing acceptance test in section 6: a

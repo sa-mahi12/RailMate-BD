@@ -50,7 +50,10 @@ webhook POST correct secret {}     -> 400 {"code":"INVALID_UPDATE"}
 challenge create (synthetic user)  -> 200, host t.me path /railmate_bd_verify_bot, start param len 42
 challenge cancel                   -> 200 {"cancelled":1}
 real Telegram /start update        -> one completed row in telegram_webhook_updates, bot replied in chat
-Telegram Desktop sent bare /start  -> bot replied "verification link has expired or is not valid" (honest fallback)
+timing check (edge logs)           -> challenge POST 201 at 06:07:31Z; first /start lookup at 06:19:50Z
+                                      => 5-minute CHALLENGE_TTL had elapsed; bot replied with the
+                                      documented "expired or not valid" message (correct expiry path,
+                                      not a lost payload: the webhook resolved the token hash)
 
 No contact was shared; phone_verifications rows and the synthetic account were
 deleted after the probes (pv=0, tw=0, users=4).

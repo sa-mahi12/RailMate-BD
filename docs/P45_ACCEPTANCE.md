@@ -97,12 +97,14 @@ Live negative and positive probes:
 | challenge cancel | `200 {"cancelled":1}` |
 | real Telegram `/start` update | processed once, bot replied in chat, `telegram_webhook_updates` row `completed`, duplicate-safe |
 
-One honest limitation observed: opening the link on Telegram Desktop sent a bare
-`/start` without the payload, so the bot correctly answered "This verification
-link has expired or is not valid. Open the RailMate BD app and tap Verify with
-Telegram again." The payload is preserved when the link is opened from the app
-(Android intent) or from inside Telegram; the failure path is the documented
-honest one. The contact-sharing step was deliberately not exercised, so no phone
+One honest timing detail, checked in the logs rather than guessed: the challenge
+was created at `06:07:31Z` and the human tap on **START** arrived at `06:19:50Z`,
+so the 5-minute `CHALLENGE_TTL_MS` had already elapsed. The webhook resolved the
+challenge by token hash, found it expired, and correctly answered "This
+verification link has expired or is not valid. Open the RailMate BD app and tap
+Verify with Telegram again." That is the intended expiry path, not a payload
+loss: a fresh challenge tapped within 5 minutes is the remaining acceptance
+step. The contact-sharing step was deliberately not exercised, so no phone
 number was stored and `auth.users.phone_confirmed_at` was not touched.
 
 The full E.164 value is retained server-side because the webhook must validate
