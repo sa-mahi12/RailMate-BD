@@ -9,11 +9,13 @@
 // token is generated, only its SHA-256 is stored, the plaintext token goes
 // into the t.me deep link and nowhere else.
 //
-// Secrets (hosted env only): SUPABASE_URL, SUPABASE_ANON_KEY,
-// SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_USERNAME. The bot token is NOT
-// needed here and is never sent to the client.
+// Secrets (hosted env only): SUPABASE_URL plus publishable/secret keys
+// (shared resolver prefers the modern dictionaries) and
+// TELEGRAM_BOT_USERNAME. The bot token is NOT needed here and is never sent to
+// the client.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { resolveSupabaseKeys } from "../_shared/supabase_keys.ts";
 import { sha256Hex } from "../_shared/telegram.ts";
 
 const CHALLENGE_TTL_MS = 5 * 60_000;
@@ -46,11 +48,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return json(204, {});
   if (req.method !== "POST") return json(405, { code: "METHOD_NOT_ALLOWED" });
 
-  const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const keys = resolveSupabaseKeys();
   const botUsername = (Deno.env.get("TELEGRAM_BOT_USERNAME") ?? "").replace(/^@/, "");
-  if (!url || !anonKey || !serviceKey) {
+  if (!keys) {
     return json(500, { code: "SERVER_MISCONFIGURED" });
   }
 
@@ -58,7 +58,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!token) return json(401, { code: "UNAUTHORIZED" });
 
-  const anon = createClient(url, anonKey);
+  const anon = createClient(keys.url, keys.publishableKey);
   const { data: userData, error: userError } = await anon.auth.getUser(token);
   const userId = userData?.user?.id;
   if (userError || !userId) return json(401, { code: "UNAUTHORIZED" });
@@ -79,7 +79,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json(400, { code: "INVALID_REQUEST" });
   }
 
-  const admin = createClient(url, serviceKey);
+  const admin = createClient(keys.url, keys.secretKey);
   const now = new Date();
 
   if (action === "cancel") {

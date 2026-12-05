@@ -1,7 +1,7 @@
 -- P41 — Telegram contact phone verification (RailMate BD)
 --
 -- Scope: additive only. Nothing here touches auth.users, profiles, bookings or
--- the SMS phone lane. No SMS is sent, and `auth.users.phone_confirmed_at` is
+-- the SMS phone lane. No SMS is sent, and 'auth.users.phone_confirmed_at' is
 -- deliberately never written: this is a Telegram contact check, recorded with
 -- method = 'telegram_contact'.
 --
@@ -98,6 +98,13 @@ create policy phone_verifications_select_own
   to authenticated
   using (user_id = auth.uid());
 
+-- Full E.164 retention review (P45): the webhook needs the canonical number to
+-- validate it and derive the masked display; the row is service-role-only for
+-- writes and the app selects only 'phone_masked', never 'phone_e164'. Keeping
+-- the canonical value is therefore the minimum needed for the verification
+-- record itself. No client grant exposes it.
 revoke all on public.telegram_webhook_updates from anon, authenticated;
+revoke all on public.phone_verifications from anon;
+revoke insert, update, delete on public.phone_verifications from authenticated;
 
 grant select on public.phone_verifications to authenticated;

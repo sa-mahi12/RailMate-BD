@@ -8,10 +8,12 @@
 // the body). Whole-booking cancel only; idempotent repeat returns
 // {status:"CANCELLED"}. Releases only seats still referencing THIS booking
 // (server-side WHERE booking_id = p_booking_id); other seats untouched.
-// Secrets come only from hosted env (SUPABASE_URL / SUPABASE_ANON_KEY /
-// SUPABASE_SERVICE_ROLE_KEY). Nothing is hardcoded or logged.
+// Secrets come only from hosted env (SUPABASE_URL plus the publishable and
+// secret keys; the shared resolver prefers the modern dictionaries). Nothing is
+// hardcoded or logged.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { resolveSupabaseKeys } from "../_shared/supabase_keys.ts";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,10 +54,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return json(204, {});
   if (req.method !== "POST") return json(405, { code: "METHOD_NOT_ALLOWED" });
 
-  const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  if (!url || !anonKey || !serviceKey) {
+  const keys = resolveSupabaseKeys();
+  if (!keys) {
     return json(500, { code: "SERVER_MISCONFIGURED" });
   }
 
@@ -64,7 +64,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!token) return json(401, { code: "UNAUTHORIZED" });
 
   // Verify JWT with the publishable-key client; never trust a body user id.
-  const anon = createClient(url, anonKey);
+  const anon = createClient(keys.url, keys.publishableKey);
   const { data: userData, error: userError } = await anon.auth.getUser(token);
   const userId = userData?.user?.id;
   if (userError || !userId) return json(401, { code: "UNAUTHORIZED" });
@@ -90,7 +90,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json(400, { code: "INVALID_REQUEST" });
   }
 
-  const admin = createClient(url, serviceKey);
+  const admin = createClient(keys.url, keys.secretKey);
   const { data, error } = await admin.rpc("cancel_booking_service", {
     p_user_id: userId,
     p_booking_id: bookingId,

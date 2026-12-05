@@ -8,10 +8,12 @@
 // file only provides the database and Telegram adapters.
 //
 // Secrets (hosted env only): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
-// SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. Nothing is logged: no token, no
-// phone number, no challenge plaintext.
+// SUPABASE_URL and the secret key (shared resolver prefers
+// SUPABASE_SECRET_KEYS). Nothing is logged: no token, no phone number, no
+// challenge plaintext.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { resolveSupabaseService } from "../_shared/supabase_keys.ts";
 import {
   type ChallengeRecord,
   maskPhone,
@@ -67,11 +69,10 @@ function toChallenge(row: Row | null): ChallengeRecord | null {
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method !== "POST") return json(405, { code: "METHOD_NOT_ALLOWED" });
 
-  const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const service = resolveSupabaseService();
   const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
   const webhookSecret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
-  if (!url || !serviceKey || !botToken || !webhookSecret) {
+  if (!service || !botToken || !webhookSecret) {
     return json(500, { code: "SERVER_MISCONFIGURED" });
   }
 
@@ -91,7 +92,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json(400, { code: "INVALID_UPDATE" });
   }
 
-  const admin = createClient(url, serviceKey, {
+  const admin = createClient(service.url, service.secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: (input, init) =>
