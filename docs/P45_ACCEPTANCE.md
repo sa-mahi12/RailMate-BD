@@ -190,9 +190,15 @@ APK, which is what the owner installs, is `30`.
    with a throw-away test account, start a verification, and tap **Share my phone
    number** only when you consent to that number being stored in the protected
    verification record. Nothing else in the Telegram lane is pending.
-2. Decide on the legacy service-role/anonymous JWTs: disable them in Dashboard ->
-   Settings -> API keys once no other consumer uses them. The functions already
-   prefer the modern publishable/secret dictionaries.
+2. Legacy JWT keys: the Dashboard has a project-wide `Disable JWT-based API
+   keys` button, but it cannot be used yet. `vars.SUPABASE_ANON_KEY` still holds
+   the legacy anon JWT: the deployed Pages `assets/config.js` ships it, and the
+   signed `+30` universal APK carries both key forms but `AppConfig` reads the
+   `SUPABASE_ANON_KEY` define first, so it authenticates with the legacy JWT.
+   Disabling now would break the live site and the published build. Retirement
+   needs a coordinated change - ship the site and a new release against the
+   publishable key, then disable. The four functions already prefer the modern
+   dictionaries.
 3. Enable leaked-password protection (Dashboard -> Auth -> Passwords).
 4. Keep `backup_prewipe_20261202` unless an explicit drop decision is made.
 5. Physical phone acceptance (26 checks).
