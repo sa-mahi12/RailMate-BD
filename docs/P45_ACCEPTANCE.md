@@ -131,7 +131,27 @@ unauthenticated home screen (`docs/qa/p45/emulator-launch.png`). This is a
 launch check only; the signed-in surface tour remains the P44 run, because P45
 changed no Dart UI code.
 
-## 6. Remaining owner actions
+## 6. Published release v1.0.0+30
+
+Owner authorized publication on 2026-12-05. `release.yml` was dispatched with
+`build_number=30` from `375404b` (run `47481425745`, success) and created the
+public release `v1.0.0+30`. `v1.0.0+29` and all earlier releases are untouched.
+
+| Check | Observed |
+|---|---|
+| Release state | `v1.0.0+30`, not draft, not prerelease |
+| Assets | 8: universal + 3 split APKs, AAB, `SHA256SUMS.txt`, `release-manifest.json`, `PROVENANCE.md` |
+| Universal APK SHA256 | `57e0a16718b8de9d0cf4ce0638a8160551aab1e13f52791903986de9905cb1ad` (matches GitHub digest and `SHA256SUMS.txt`) |
+| Bundle | `bd.railmate.railmate_bd`, `versionName=1.0.0`, universal `versionCode=30`, minSdk 24, targetSdk 36 |
+| Signature | `apksigner verify --min-sdk-version 24` passes; certificate SHA-256 `37c67c4c…f2f155` - same release certificate as `+28`/`+29` |
+| Embedded config | APK contains `psuzlyingfmstnyfvlnj.supabase.co`; no `service_role` string |
+| Manifest commit | `375404b371b52c6522d6862fe1b1df5b2bead2e6` |
+| Install | signed `x86_64` split installs on `RailMate_API36` and launches to onboarding (`docs/qa/p45/signed-plus30-launch.png`) |
+
+The split APKs report ABI-offset version codes (x86_64 `4030`); the universal
+APK, which is what the owner installs, is `30`.
+
+## 7. Remaining owner actions
 
 1. Create the bot in BotFather (`@railmate_bd_verify_bot` if free) and set
    `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`.
@@ -143,10 +163,13 @@ changed no Dart UI code.
 4. Publish `+30` when satisfied with the release gates.
 5. Keep `backup_prewipe_20261202` unless an explicit drop decision is made.
 
-## 7. What this report does not claim
+## 8. What this report does not claim
 
 - No live Telegram bot, no contact sharing and no teacher acceptance: R-05 stays
   PARTIAL.
 - No physical phone run: the 26-item checklist is untouched.
 - No OpenRouter provider call.
-- No published `+30` artifact at the time of writing.
+- No live Telegram contact proof.
+
+Signed `v1.0.0+30` is published from `375404b`; publication does not upgrade any
+requirement row by itself.
