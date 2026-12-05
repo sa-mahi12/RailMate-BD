@@ -1,0 +1,37 @@
+P45 hosted probes - 2026-12-05 - project psuzlyingfmstnyfvlnj
+Commit under test: 47c84112f1870ba13caad2bb72532d47d7b88e46
+Synthetic account: p45.probe2@example.test (created and deleted in this run)
+Bearer token and all key values redacted; never printed.
+
+Edge Function probes (functions/v1):
+book-trip        POST + valid JWT, placeholder trip  -> 401/400 observed as 400 {"code":"INVALID_REQUEST"}
+cancel-booking   POST + valid JWT, random booking id -> 404 {"code":"NOT_FOUND"}
+cancel-booking   GET  + valid JWT                    -> 405 {"code":"METHOD_NOT_ALLOWED"}
+telegram-challenge POST + valid JWT {"action":"cancel"} -> 200 {"cancelled":0}
+telegram-challenge POST + valid JWT {}                  -> 503 {"code":"TELEGRAM_NOT_CONFIGURED"}
+telegram-challenge POST no bearer                       -> 401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER"}
+telegram-webhook   POST no secret header                -> 500 {"code":"SERVER_MISCONFIGURED"}
+
+Database probes:
+pg_publication_tables(supabase_realtime) = post_attachments, post_comments,
+  post_ratings, post_reactions, posts
+schema_migrations contains 20261103000001 realtime_publication
+schema_migrations contains 20261120000001 telegram_phone_verification
+phone_verifications: rls=on, policies=1, anon_select=false,
+  authenticated_select=true, authenticated_insert=false
+telegram_webhook_updates: rls=on, anon_select=false
+rows after probes: phone_verifications=0, telegram_webhook_updates=0
+
+Storage probes:
+buckets=1 (post-media private, 25MiB limit)
+storage.objects rows=0, post_attachments rows=0, posts rows=0,
+posts.image_path non-null=0
+No delete was issued. No SQL was run against storage.objects.
+
+Local gates at the same commit:
+flutter analyze -> No issues found
+flutter test -> 912 passed
+deno check (book-trip, cancel-booking, telegram-challenge, telegram-webhook) -> pass
+deno test (supabase_keys 7, telegram, webhook handler) -> 40 passed
+deno fmt --check on the new resolver files -> pass
+site node --test -> 23 passed

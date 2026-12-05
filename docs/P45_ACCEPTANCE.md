@@ -1,0 +1,152 @@
+# P45 - hosted key migration, Telegram schema, storage and release readiness
+
+Date: 2026-12-05
+App baseline: `96d7c73` -> executed at `47c8411` (`P45: resolve modern Supabase
+keys in Edge Functions, apply Telegram migration`).
+Docs baseline: `d3d442e`.
+
+This report records what was actually executed against the hosted project
+`psuzlyingfmstnyfvlnj`, what was only verified locally, and what remains an
+owner action. Values that are secret are never reproduced here.
+
+## 1. Modern Supabase API keys in Edge Functions
+
+Problem: the four Edge Functions read only the legacy
+`SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` names, so retiring the legacy
+pair would have broken booking, cancellation and Telegram.
+
+Change (`47c8411`):
+
+- New `supabase/functions/_shared/supabase_keys.ts` resolves
+  `SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_SECRET_KEYS` first, accepts the
+  singular modern names, and keeps the legacy names as a documented fallback.
+  Missing configuration returns `null` and every caller fails closed with
+  `SERVER_MISCONFIGURED`.
+- `book-trip`, `cancel-booking`, `telegram-challenge`, `telegram-webhook` use
+  the resolver; no function name or value is logged.
+- `_shared/supabase_keys_test.ts` covers modern-over-legacy precedence,
+  singular modern names, object-valued dictionaries, malformed JSON fallback,
+  fail-closed and whitespace-only values (7 tests).
+- Every `supabase/functions/*/.env.example` now shows the modern dictionary
+  shape with placeholders only.
+
+Observed runtime proof after redeploy (synthetic account
+`p45.probe2@example.test`, created and deleted inside this run; its bearer token
+was never printed):
+
+| Probe | Result |
+|---|---|
+| `POST book-trip` valid JWT, placeholder trip | `400 {"code":"INVALID_REQUEST"}` (function body ran) |
+| `POST cancel-booking` valid JWT, random booking id | `404 {"code":"NOT_FOUND"}` |
+| `GET cancel-booking` | `405 {"code":"METHOD_NOT_ALLOWED"}` |
+| `POST telegram-challenge` valid JWT `{"action":"cancel"}` | `200 {"cancelled":0}` |
+| `POST telegram-challenge` valid JWT create | `503 {"code":"TELEGRAM_NOT_CONFIGURED"}` |
+| `POST telegram-challenge` no bearer | `401` |
+| `POST telegram-webhook` no secret header | `500 SERVER_MISCONFIGURED` (secret not set yet) |
+
+`SERVER_MISCONFIGURED` never appeared for the resolved-key path, which is the
+observation that the resolver finds a usable key pair on the host.
+
+Deployed versions: `book-trip` v2, `cancel-booking` v2,
+`telegram-challenge` v1, `telegram-webhook` v1.
+
+## 2. Telegram phone verification schema
+
+`20261120000001_telegram_phone_verification` was applied through the approved
+MCP migration path. It created `public.phone_verifications` and
+`public.telegram_webhook_updates` with RLS enabled, one partial unique index per
+active challenge, one partial unique index per verified Telegram identity,
+read-own policy for `authenticated`, and `anon` fully revoked. The P45 review
+also revoked `insert/update/delete` from `authenticated` so the app can only
+read its own rows; writes stay service-role only through the functions.
+
+Verified hosted state:
+
+| Check | Result |
+|---|---|
+| `phone_verifications` exists, RLS on | yes |
+| `telegram_webhook_updates` exists, RLS on | yes |
+| `phone_verifications` policies | 1 (`select` own) |
+| `anon` can select either table | no |
+| `authenticated` can select `phone_verifications` | yes |
+| `authenticated` can insert `phone_verifications` | no |
+| rows in either table after the probes | 0 / 0 |
+
+The full E.164 value is retained server-side because the webhook must validate
+and canonicalize the shared number and derive the mask; no client grant exposes
+it. `auth.users.phone_confirmed_at` is never written.
+
+## 3. Migration ledger normalisation
+
+Two ledger entries did not match the repository filenames.
+
+1. `20261103000001_realtime_publication` had its effect live (the
+   `supabase_realtime` publication contains `posts`, `post_comments`,
+   `post_reactions`, `post_attachments`, `post_ratings`) but had no history row.
+   The row was added with `name = realtime_publication` after comparing the
+   committed SQL against `pg_publication_tables`.
+2. `20261120000001_telegram_phone_verification` was applied through the MCP
+   tool, which stamped a timestamp version. The row was then pointed at the
+   committed version so the repository and the ledger agree.
+
+No schema was reapplied and no history row was invented for an effect that is
+not present. The `supabase_migrations.schema_migrations` ledger now matches the
+files in `supabase/migrations/` for both entries.
+
+## 4. Storage
+
+`post-media` is private, 25 MiB per-file limit. Hosted state at review time:
+
+| Measure | Value |
+|---|---|
+| buckets | 1 (`post-media`) |
+| rows in `storage.objects` | 0 |
+| `post_attachments` rows | 0 |
+| `posts.image_path` non-null | 0 |
+| `posts` rows | 0 |
+
+There is therefore no metadata-visible object to compare against
+`post_attachments.storage_path`; nothing was deleted. The previously reported
+~27 MB of possible orphan bytes are not addressable through the Storage API or
+the dashboard because no `storage.objects` row remains - only raw bucket bytes
+could still exist. No SQL was run against `storage.objects`. Reclaiming any
+such bytes is a project-level storage action for the owner, and it cannot lose
+data because both the metadata rows and the referencing tables are empty.
+
+## 5. Local gates at `47c8411`
+
+| Gate | Result |
+|---|---|
+| `flutter analyze` | No issues found |
+| `flutter test` | 912 passed |
+| `deno check` (4 functions) | pass |
+| Deno tests (`supabase_keys`, `telegram`, webhook handler) | 40 passed |
+| `deno fmt --check` (new resolver files) | pass |
+| site `node --test` | 23 passed |
+| CI `Flutter CI - main only` run 47480147262 | success |
+
+Emulator: `flutter build apk --debug` from the `1.0.0+30` tree installed on
+`RailMate_API36` (`versionCode=30`, `versionName=1.0.0`) and launched to the
+unauthenticated home screen (`docs/qa/p45/emulator-launch.png`). This is a
+launch check only; the signed-in surface tour remains the P44 run, because P45
+changed no Dart UI code.
+
+## 6. Remaining owner actions
+
+1. Create the bot in BotFather (`@railmate_bd_verify_bot` if free) and set
+   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`.
+2. Register the webhook, then run the live contact test in
+   `docs/owner/telegram-setup.md` section 6.
+3. Decide on the legacy service-role key: disable it in Dashboard -> Settings ->
+   API keys once the functions have been redeployed against the modern keys
+   (they already are) and confirm no other consumer uses it.
+4. Publish `+30` when satisfied with the release gates.
+5. Keep `backup_prewipe_20261202` unless an explicit drop decision is made.
+
+## 7. What this report does not claim
+
+- No live Telegram bot, no contact sharing and no teacher acceptance: R-05 stays
+  PARTIAL.
+- No physical phone run: the 26-item checklist is untouched.
+- No OpenRouter provider call.
+- No published `+30` artifact at the time of writing.

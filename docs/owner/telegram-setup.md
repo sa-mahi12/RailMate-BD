@@ -1,10 +1,21 @@
 # Telegram phone verification — owner setup (P41)
 
-Status: **corrective source for +28, not deployed, not provider-verified.** The original
-implementation is committed at `8df1654`/`+27`; the corrective app/backend/schema
-changes target a separate +28 release; consult the P41 closure for publication evidence. Nothing
-below has been executed by the agent, because it needs the owner's Telegram bot
-and privileged Supabase access.
+Status (2026-12-05, P45): **schema and functions are hosted; the Telegram bot
+and live contact proof are still owner-blocked.** Migration
+`20261120000001_telegram_phone_verification` is applied on the hosted project
+(tables `phone_verifications` and `telegram_webhook_updates`, RLS enabled,
+`anon` revoked, `authenticated` read-own only). `telegram-challenge`
+(verify_jwt ON) and `telegram-webhook` (verify_jwt OFF, secret-header
+authenticated) are deployed from `47c8411`. Live negative probes: missing
+bearer token -> `401`; `{"action":"cancel"}` -> `200 {"cancelled":0}`;
+create -> `503 TELEGRAM_NOT_CONFIGURED`; webhook without the secret ->
+`500 SERVER_MISCONFIGURED` because `TELEGRAM_WEBHOOK_SECRET` is not set yet.
+
+Sections 2 and 4 below are therefore already done and are kept as the record.
+The remaining owner work is: create the bot in BotFather, set the three
+secrets, register the webhook, then run the live contact test in section 6.
+Nothing below may be executed with the owner's personal contact without
+explicit consent at the moment of tapping **Share my phone number**.
 
 Telegram contact sharing is the proposed **alternative to SMS OTP**. It is not
 an SMS check: no SMS is sent and `auth.users.phone_confirmed_at` is never
@@ -99,12 +110,14 @@ supabase secrets set \
   TELEGRAM_WEBHOOK_SECRET='...'
 ```
 
-`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are
-platform-injected legacy variables used by these adapters. Do not set custom
-`SUPABASE_` secrets or add privileged keys to the app. If legacy keys are
-disabled during rotation, the adapters need a reviewed migration to the
-platform's new publishable/secret key dictionaries before deployment; see the
-rotation runbook.
+`SUPABASE_URL` plus the platform-injected key variables are what these adapters
+read. Since P45 the shared resolver
+(`supabase/functions/_shared/supabase_keys.ts`) prefers
+`SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_SECRET_KEYS` and falls back to the legacy
+`SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` only as a documented
+transition. Do not set custom `SUPABASE_` secrets and never add a privileged key
+to the app. Disabling the legacy pair therefore does not break the deployed
+functions; see the rotation runbook.
 
 ## 4. Deploy the two functions
 
