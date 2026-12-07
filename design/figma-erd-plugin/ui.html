@@ -41,12 +41,21 @@
     let audio = null;
 
     // A tiny two-note chime, synthesised in the plugin UI: no file to ship and
-    // no network access needed. The file picker is a real user gesture, so the
-    // audio context is allowed to start.
-    function playChime() {
-      if (!chime.checked) return;
+    // no network access needed. Chrome only lets an audio context start inside a
+    // user gesture, so it is created and resumed when the file is picked; the
+    // chime itself plays later, when the frame has landed.
+    function unlockAudio() {
       try {
         audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+      } catch (error) {
+        audio = null;
+      }
+    }
+
+    function playChime() {
+      if (!chime.checked || !audio) return;
+      try {
         const now = audio.currentTime;
         [880, 1174.66].forEach((hz, i) => {
           const osc = audio.createOscillator();
@@ -69,6 +78,7 @@
     input.addEventListener('change', async () => {
       const file = input.files && input.files[0];
       if (!file) return;
+      unlockAudio();
       status.textContent = 'Reading ' + file.name + '…';
       status.className = '';
       const svg = await file.text();
