@@ -19,10 +19,7 @@ void main() {
       expect(html, contains('src="$url"'));
       expect(html, contains('allow="autoplay; encrypted-media'));
       expect(html, contains('allowfullscreen'));
-      expect(
-        html,
-        contains('referrerpolicy="strict-origin-when-cross-origin"'),
-      );
+      expect(html, contains('referrerpolicy="strict-origin"'));
       // The page must not silently navigate the top frame anywhere.
       expect(html, isNot(contains('<script')));
       expect(

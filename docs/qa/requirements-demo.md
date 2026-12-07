@@ -30,8 +30,10 @@ A bare `loadRequest(embedUrl)` of a YouTube/Vimeo embed answered **Error 153**
 because the hosting document had no HTTP Referer (the guide page runs from
 `file:///android_asset`). `BoardProviderEmbed` now loads a generated wrapper
 page (`lib/features/board/media/provider_embed_html.dart`) with an `https` base
-URL, so the iframe request carries a Referer. The widget also shows a loading
-spinner and keeps an **Open in browser** fallback under the player.
+URL (the project's public GitHub Pages origin) and
+`referrerpolicy="strict-origin"`, so the iframe request carries the origin as
+its Referer. The widget also shows a loading spinner and keeps an **Open in
+browser** fallback under the player.
 
 Verified in desktop Chromium: the same embed URL opened directly as a
 top-level document answered **Error 153**, while the wrapper page served from

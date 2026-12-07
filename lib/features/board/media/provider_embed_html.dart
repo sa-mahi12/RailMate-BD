@@ -13,9 +13,12 @@
 /// a validated video id.
 library;
 
-/// Stand-in origin for the wrapper document. It is not a real host: no request
-/// is ever made to it, it only gives the WebView a valid `https` referer.
-const String providerEmbedRefererOrigin = 'https://railmate-bd-demo.app/';
+/// Stand-in origin for the wrapper document: the project's public web page.
+/// It gives the WebView a real `https` document origin so the provider iframe
+/// receives a Referer. The wrapper page itself never requests this URL; it is
+/// the document identity only.
+const String providerEmbedRefererOrigin =
+    'https://sa-mahi12.github.io/RailMate-BD/';
 
 /// Escapes the five characters that matter inside a double-quoted attribute.
 String escapeHtmlAttribute(String value) => value
@@ -47,7 +50,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   src="$src"
   title="Video player"
   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-  referrerpolicy="strict-origin-when-cross-origin"
+  referrerpolicy="strict-origin"
   allowfullscreen></iframe>
 </body>
 </html>
