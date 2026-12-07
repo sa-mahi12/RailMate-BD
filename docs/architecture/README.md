@@ -67,3 +67,15 @@ a stale asset fails CI rather than the demo.
 
 `docs/qa/requirements-demo.md` records what the artifact is for and where the
 app shows it.
+
+## Editable copy in Figma
+
+The same map page also exists as a native Figma file, built through the official
+Figma MCP server from this same snapshot:
+
+<https://www.figma.com/design/2JWdtNBsME6pJPvdzheawf>
+
+Every card, row and label there is an editable Figma text/rectangle node, not an
+imported image, so a slide can be rearranged without touching the PDF. The PDF
+remains the submitted artifact; if the schema changes, re-run the generator
+first, then update the Figma page.
