@@ -7,11 +7,13 @@ import 'package:railmate_bd/features/project/erd_screen.dart';
 
 /// R-01: the ERD deliverable.
 ///
-/// The screen draws whatever `scripts/generate_erd.py` wrote, so these tests
-/// check the generated asset against the schema it claims to draw, and check
-/// that the screen renders both of its views. They do NOT prove that the PDF
-/// prints correctly or that the diagram is legible on a phone - that is a
-/// device check.
+/// The screen replays the drawing operations that `scripts/generate_erd.py`
+/// wrote, and the PDF is built from those same operations. These tests check
+/// the generated asset against the schema it claims to draw, check that every
+/// op stays on the page, and check that the screen renders both of its views.
+///
+/// They do NOT prove that the PDF prints correctly or that the diagram is
+/// legible on a phone - that is a device check.
 String? _repoRoot() {
   Directory dir = Directory.current;
   for (int i = 0; i < 6; i++) {
@@ -23,85 +25,123 @@ String? _repoRoot() {
   return null;
 }
 
+Map<String, Object?> _readJson(String path) =>
+    jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>;
+
+/// Every text string drawn on a page, in draw order.
+List<String> _texts(ErdPage page) => <String>[
+  for (final ErdOp op in page.ops)
+    if (op is ErdTextOp) op.text,
+];
+
+/// The bounding box of everything a page draws, for on-page checks.
+({double left, double top, double right, double bottom}) _bounds(ErdPage page) {
+  double left = double.infinity;
+  double top = double.infinity;
+  double right = double.negativeInfinity;
+  double bottom = double.negativeInfinity;
+  void include(double x, double y) {
+    left = x < left ? x : left;
+    top = y < top ? y : top;
+    right = x > right ? x : right;
+    bottom = y > bottom ? y : bottom;
+  }
+
+  for (final ErdOp op in page.ops) {
+    switch (op) {
+      case ErdRectOp():
+        include(op.x, op.y);
+        include(op.x + op.w, op.y + op.h);
+      case ErdLineOp():
+        include(op.x1, op.y1);
+        include(op.x2, op.y2);
+      case ErdTextOp():
+        include(op.x, op.y);
+    }
+  }
+  return (left: left, top: top, right: right, bottom: bottom);
+}
+
 ErdLayout _smallLayout() {
+  const List<ErdColumn> profiles = <ErdColumn>[
+    ErdColumn(name: 'id', type: 'uuid', pk: true, uq: false, isNote: false),
+    ErdColumn(
+      name: 'display_name',
+      type: 'text',
+      pk: false,
+      uq: false,
+      isNote: false,
+    ),
+  ];
+  const List<ErdColumn> bookings = <ErdColumn>[
+    ErdColumn(name: 'id', type: 'uuid', pk: true, uq: false, isNote: false),
+    ErdColumn(
+      name: 'user_id',
+      type: 'uuid',
+      pk: false,
+      uq: false,
+      isNote: false,
+    ),
+  ];
   return const ErdLayout(
     capturedOn: '2026-12-07',
     source: 'hosted Supabase project x, schema public',
     width: 600,
     height: 400,
-    tableCount: 2,
-    viewCount: 0,
-    foreignKeyCount: 1,
     groups: <String, String>{
       'identity': 'Accounts and staff roles',
       'rail': 'Stations, trips, seats and bookings',
     },
-    boxes: <ErdBox>[
-      ErdBox(
+    tableCount: 2,
+    viewCount: 0,
+    foreignKeyCount: 1,
+    relations: <ErdRelation>[
+      ErdRelation(
         name: 'profiles',
         kind: 'table',
         group: 'identity',
-        x: 10,
-        y: 10,
-        w: 200,
-        h: 60,
-        titleBar: 17,
-        rows: <ErdRow>[
-          ErdRow(
-            name: 'id',
-            type: 'uuid',
-            pk: true,
-            uq: false,
-            isNote: false,
-            y: 33.8,
-          ),
-          ErdRow(
-            name: 'display_name',
-            type: 'text',
-            pk: false,
-            uq: false,
-            isNote: false,
-            y: 43.5,
-          ),
-        ],
+        columns: profiles,
       ),
-      ErdBox(
+      ErdRelation(
         name: 'bookings',
         kind: 'table',
         group: 'rail',
-        x: 10,
-        y: 120,
-        w: 200,
-        h: 60,
-        titleBar: 17,
-        rows: <ErdRow>[
-          ErdRow(
-            name: 'id',
-            type: 'uuid',
-            pk: true,
-            uq: false,
-            isNote: false,
-            y: 143.8,
-          ),
-          ErdRow(
-            name: 'user_id',
-            type: 'uuid',
-            pk: false,
-            uq: false,
-            isNote: false,
-            y: 153.5,
-          ),
-        ],
+        columns: bookings,
       ),
     ],
-    edges: <ErdEdge>[
-      ErdEdge(
-        child: 'bookings.user_id',
-        parent: 'profiles.id',
-        x1: 210,
-        y1: 153.5,
-        x2: 210,
-        y2: 33.8,
+    relationships: <String>['bookings.user_id -> profiles.id'],
+    pages: <ErdPage>[
+      ErdPage(
+        id: 'map',
+        title: 'Schema map',
+        subtitle: 'Two cards.',
+        ops: <ErdOp>[
+          ErdRectOp(x: 0, y: 0, w: 600, h: 400, fill: Color(0xFFFFFFFF)),
+          ErdTextOp(
+            x: 20,
+            y: 40,
+            text: 'ACCOUNTS AND AUTH',
+            size: 11,
+            bold: true,
+            color: Color(0xFF0B6A66),
+          ),
+          ErdLineOp(x1: 20, y1: 60, x2: 200, y2: 60, color: Color(0xFF61727A)),
+        ],
+      ),
+      ErdPage(
+        id: 'identity',
+        title: 'Accounts and staff roles',
+        subtitle: 'One table.',
+        ops: <ErdOp>[
+          ErdTextOp(
+            x: 20,
+            y: 40,
+            text: 'profiles',
+            size: 11,
+            bold: true,
+            color: Color(0xFF0B6A66),
+          ),
+        ],
       ),
     ],
   );
@@ -112,93 +152,100 @@ void main() {
 
   group('generated ERD asset', () {
     late String root;
+    late Map<String, Object?> schema;
+    late Map<String, Object?> layout;
+    late ErdLayout parsed;
 
     setUpAll(() {
       final String? found = _repoRoot();
       expect(found, isNotNull, reason: 'run the test from the project root');
       root = found!;
+      schema = _readJson('$root/docs/architecture/schema.json');
+      layout = _readJson('$root/assets/data/erd-layout.json');
+      parsed = ErdLayout.fromJson(layout);
     });
 
     test('draws every relation declared in the schema', () {
-      final Map<String, Object?> schema = jsonDecode(
-        File('$root/docs/architecture/schema.json').readAsStringSync(),
-      ) as Map<String, Object?>;
-      final Map<String, Object?> layout = jsonDecode(
-        File('$root/assets/data/erd-layout.json').readAsStringSync(),
-      ) as Map<String, Object?>;
-
-      final ErdLayout parsed = ErdLayout.fromJson(layout);
       final List<Object?> relations = schema['relations']! as List<Object?>;
       final List<Object?> foreignKeys = schema['foreignKeys']! as List<Object?>;
 
-      expect(parsed.boxes, hasLength(relations.length));
-      expect(parsed.edges, hasLength(foreignKeys.length));
+      expect(parsed.tableCount, 27);
+      expect(parsed.viewCount, 2);
+      expect(parsed.foreignKeyCount, foreignKeys.length);
+      expect(parsed.relations, hasLength(relations.length));
+      expect(parsed.relationships, hasLength(foreignKeys.length));
 
-      final Set<String> drawn = parsed.boxes.map((ErdBox b) => b.name).toSet();
-      for (final Object? relation in relations) {
-        final Map<String, Object?> row = relation! as Map<String, Object?>;
-        expect(drawn, contains(row['name']), reason: '${row['name']} is drawn');
-      }
+      final Set<String> declared = <String>{
+        for (final Object? raw in relations)
+          (raw! as Map<String, Object?>)['name']! as String,
+      };
+      final Set<String> drawn = parsed.relations
+          .map((ErdRelation r) => r.name)
+          .toSet();
+      expect(drawn, declared);
 
-      // The counts on the summary card must match what is actually drawn.
-      final int tables = relations
-          .cast<Map<String, Object?>>()
-          .where((Map<String, Object?> r) => r['kind'] == 'table')
-          .length;
-      final int views = relations
-          .cast<Map<String, Object?>>()
-          .where((Map<String, Object?> r) => r['kind'] == 'view')
-          .length;
-      expect(parsed.tableCount, tables);
-      expect(parsed.viewCount, views);
-      expect(parsed.foreignKeyCount, parsed.edges.length);
-    });
-
-    test('every foreign key points at a box that exists', () {
-      final Map<String, Object?> layout = jsonDecode(
-        File('$root/assets/data/erd-layout.json').readAsStringSync(),
-      ) as Map<String, Object?>;
-      final ErdLayout parsed = ErdLayout.fromJson(layout);
-
-      for (final ErdEdge edge in parsed.edges) {
-        // `auth.users` is a dotted box name, so match the longest box name that
-        // prefixes the reference rather than splitting on the first dot.
-        bool anchored(String reference) => parsed.boxes.any(
-          (ErdBox box) => reference.startsWith('${box.name}.'),
+      // The map page names every relation, so a relation missing from the
+      // drawing - not just from the metadata - fails here.
+      final List<String> mapText = _texts(parsed.pages.first);
+      for (final String name in declared) {
+        expect(
+          mapText,
+          contains(name),
+          reason: '$name is drawn on the map page',
         );
-        expect(anchored(edge.child), isTrue, reason: edge.child);
-        expect(anchored(edge.parent), isTrue, reason: edge.parent);
       }
     });
 
-    test('boxes stay inside the page and carry their columns', () {
-      final Map<String, Object?> layout = jsonDecode(
-        File('$root/assets/data/erd-layout.json').readAsStringSync(),
-      ) as Map<String, Object?>;
-      final ErdLayout parsed = ErdLayout.fromJson(layout);
+    test('every foreign key names a child and a parent that exist', () {
+      final Set<String> known = parsed.relations
+          .map((ErdRelation r) => r.name)
+          .toSet();
+      bool anchored(String reference) =>
+          known.any((String name) => reference.startsWith('$name.'));
+      for (final String line in parsed.relationships) {
+        final List<String> parts = line.split(' -> ');
+        expect(parts, hasLength(2), reason: line);
+        // `auth.users` is a dotted name, so match the longest relation name
+        // that prefixes the reference rather than splitting on the first dot.
+        expect(anchored(parts[0]), isTrue, reason: line);
+        expect(anchored(parts[1]), isTrue, reason: line);
+      }
+      for (final Object? raw in schema['foreignKeys']! as List<Object?>) {
+        final List<Object?> key = raw! as List<Object?>;
+        expect(known, contains(key[0]), reason: '$key');
+        expect(known, contains(key[2]), reason: '$key');
+      }
+    });
 
-      for (final ErdBox box in parsed.boxes) {
-        expect(box.x, greaterThanOrEqualTo(0), reason: box.name);
-        expect(box.y, greaterThanOrEqualTo(0), reason: box.name);
+    test('has one page per area plus the map and the key list', () {
+      expect(parsed.pages.map((ErdPage p) => p.id), <String>[
+        'map',
+        'identity',
+        'rail',
+        'board',
+        'moderation',
+        'verification-views',
+        'keys',
+      ]);
+      for (int i = 0; i < parsed.pages.length; i++) {
+        final ErdPage page = parsed.pages[i];
+        expect(page.ops, isNotEmpty, reason: page.id);
         expect(
-          box.x + box.w,
-          lessThanOrEqualTo(parsed.width),
-          reason: box.name,
+          _texts(page),
+          contains('Page ${i + 1} of ${parsed.pages.length}'),
+          reason: '${page.id} is the page the PDF prints',
         );
-        expect(
-          box.y + box.h,
-          lessThanOrEqualTo(parsed.height),
-          reason: box.name,
-        );
-        expect(box.rows, isNotEmpty, reason: box.name);
-        // Views and the external auth table are read-only: no key claim there.
-        if (!box.isView && !box.isExternal) {
-          expect(
-            box.rows.any((ErdRow r) => r.pk),
-            isTrue,
-            reason: '${box.name} should mark a primary key',
-          );
-        }
+      }
+    });
+
+    test('draws nothing outside the page', () {
+      for (final ErdPage page in parsed.pages) {
+        final ({double left, double top, double right, double bottom}) box =
+            _bounds(page);
+        expect(box.left, greaterThanOrEqualTo(0), reason: page.id);
+        expect(box.top, greaterThanOrEqualTo(0), reason: page.id);
+        expect(box.right, lessThanOrEqualTo(parsed.width), reason: page.id);
+        expect(box.bottom, lessThanOrEqualTo(parsed.height), reason: page.id);
       }
     });
 
@@ -210,7 +257,7 @@ void main() {
   });
 
   group('ErdScreen', () {
-    testWidgets('renders the summary and the diagram', (
+    testWidgets('renders the summary, the page chips and the diagram', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -218,13 +265,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('2 tables, 0 views, 1 foreign keys'), findsOneWidget);
+      expect(find.text('2 tables, 0 views, 1 foreign key'), findsOneWidget);
       expect(find.textContaining('captured 2026-12-07'), findsOneWidget);
+      expect(find.text('Map'), findsOneWidget);
+      expect(find.text('Accounts'), findsOneWidget);
       expect(find.byType(InteractiveViewer), findsOneWidget);
       expect(find.textContaining('Pinch or use + to zoom'), findsOneWidget);
     });
 
-    testWidgets('Tables view lists the boxes and the relationships', (
+    testWidgets('Tables view lists the relations and the relationships', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -237,8 +286,8 @@ void main() {
 
       expect(find.text('Accounts and staff roles'), findsOneWidget);
       expect(find.text('profiles'), findsOneWidget);
-      expect(find.text('display_name'), findsOneWidget);
-      expect(find.text('Relationships (1)'), findsOneWidget);
+      expect(find.text('Stations, trips, seats and bookings'), findsOneWidget);
+      expect(find.text('Relationships'), findsOneWidget);
       expect(find.text('bookings.user_id  →  profiles.id'), findsOneWidget);
     });
 

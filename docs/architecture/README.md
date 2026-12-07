@@ -4,10 +4,10 @@ Everything in this folder is generated. Do not edit the PDF or the SVG by hand.
 
 | File | What it is |
 | --- | --- |
-| `schema.json` | The live `public` schema of the hosted project: 30 relations (27 tables + the external `auth.users` + 2 views), their columns with `pk`/`uq` flags, 45 foreign keys, and the catalog counts printed on page 2. |
-| `erd.pdf` | The submitted artifact. Two A2-landscape pages: the diagram, then the foreign-key list, tables by area and schema facts. Vector text, base-14 fonts, no embedded raster images. |
-| `erd.svg` | The same diagram as standalone SVG, for slides or a quick look in a browser. |
-| `../../assets/data/erd-layout.json` | The same geometry read by the in-app viewer (`lib/features/project/erd_screen.dart`), so the screen and the PDF cannot disagree. |
+| `schema.json` | The live `public` schema of the hosted project: 30 relations (27 tables + the external `auth.users` + 2 views), their columns with `pk`/`uq` flags, 45 foreign keys, and the catalog counts printed on the last page. |
+| `erd.pdf` | The submitted artifact. Seven A2-landscape pages: 1 the schema map (one card per area, five labelled arrows, every cross-area key pair), 2-6 one detail page per area (every column, keys inside the area drawn as connectors), 7 every foreign key, a table inventory and the schema facts. Vector text, base-14 fonts, no embedded raster images. |
+| `erd.svg` | Page 1 as a standalone SVG, for slides or a quick look in a browser. |
+| `../../assets/data/erd-layout.json` | The same pages as drawing operations, replayed by the in-app viewer (`lib/features/project/erd_screen.dart`). Because the app paints the PDF's own operations, the screen and the artifact cannot disagree. |
 
 ## Regenerating
 
@@ -17,7 +17,9 @@ python scripts/generate_erd.py
 
 Standard library only - no Graphviz, no LaTeX, no network. It rewrites all three
 outputs from `schema.json`, and fails loudly if a foreign key points at a
-relation that is not drawn.
+relation that is not drawn. Typography is fitted per page from a fixed ladder,
+so adding a column cannot silently push a box off the page; the test below also
+checks that nothing is drawn outside the page.
 
 ## Keeping `schema.json` current
 
@@ -48,8 +50,10 @@ where con.contype = 'f' and n.nspname = 'public';
 
 Then update `capturedOn` and the `facts` block (`relrowsecurity` count,
 `pg_policies`, `pg_proc`) and re-run the generator. `test/erd_screen_test.dart`
-checks that every relation and foreign key in `schema.json` appears in the
-generated layout, so a stale asset fails CI rather than the demo.
+checks that every relation in `schema.json` is drawn on the map page, that every
+foreign key names a relation that exists, that each page is the page the PDF
+prints, and that nothing is drawn outside the page - so a stale asset fails CI
+rather than the demo.
 
 `docs/qa/requirements-demo.md` records what the artifact is for and where the
 app shows it.
