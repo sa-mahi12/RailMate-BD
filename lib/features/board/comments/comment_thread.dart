@@ -239,12 +239,19 @@ class CommentThread extends ChangeNotifier {
   /// [dispose], is dropped so it can never resurrect stale rows. Realtime
   /// inserts that arrive while the read is in flight are buffered and merged
   /// once the page lands, so a live comment is never lost to the read.
-  Future<void> load() async {
+  /// Reads the first page. [silent] keeps the current rows and status while
+  /// the read is in flight — used when re-reading an already-open thread on
+  /// app resume or when the reader re-opens it, so a live thread never
+  /// flashes a spinner over rows it already has.
+  Future<void> load({bool silent = false}) async {
     final int token = ++_requestToken;
-    status = CommentThreadStatus.loading;
-    errorMessage = null;
-    loadMoreError = null;
-    _notify();
+    final bool keepRows = silent && comments.isNotEmpty;
+    if (!keepRows) {
+      status = CommentThreadStatus.loading;
+      errorMessage = null;
+      loadMoreError = null;
+      _notify();
+    }
     try {
       final CommentPage page = await _readFirstPage();
       if (_disposed || token != _requestToken) return;
@@ -259,8 +266,14 @@ class CommentThread extends ChangeNotifier {
       status = CommentThreadStatus.loaded;
     } catch (e) {
       if (_disposed || token != _requestToken) return;
-      status = CommentThreadStatus.error;
-      errorMessage = e.toString();
+      if (keepRows) {
+        // The rows already on screen stay; the failed refresh is not turned
+        // into an error screen over good data.
+        loadMoreError = e.toString();
+      } else {
+        status = CommentThreadStatus.error;
+        errorMessage = e.toString();
+      }
     }
     _notify();
   }

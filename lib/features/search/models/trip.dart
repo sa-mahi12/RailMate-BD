@@ -29,9 +29,15 @@ class Trip {
   /// True when this row was produced by the B01 demo seed.
   bool get isDemo => trainName.startsWith('DEMO ');
 
+  /// Parses a timestamptz column. PostgREST returns `...+00:00`, so the
+  /// parsed value is UTC; every screen shows the device's local clock, so
+  /// convert once here instead of formatting UTC hours as if they were
+  /// Dhaka hours ("12:40 AM" for a 06:40 train).
   static DateTime _asDateTime(dynamic value) {
-    if (value is DateTime) return value;
-    return DateTime.parse(value as String);
+    final DateTime parsed = value is DateTime
+        ? value
+        : DateTime.parse(value as String);
+    return parsed.isUtc ? parsed.toLocal() : parsed;
   }
 
   static int _asInt(dynamic value) {

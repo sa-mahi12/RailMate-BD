@@ -98,6 +98,11 @@ class SupabaseSearchApi implements SearchApi {
     // Explicit calendar-day range on departure_at in local time.
     final dayStart = DateTime(date.year, date.month, date.day);
     final dayEnd = dayStart.add(const Duration(days: 1));
+    // `departure_at` is timestamptz: send UTC instants. A bare local
+    // ISO string is read by Postgres as UTC, which shifts the range by the
+    // device offset and drops/returns trains on the wrong side of midnight.
+    final String fromIso = dayStart.toUtc().toIso8601String();
+    final String toIso = dayEnd.toUtc().toIso8601String();
     try {
       final rows = await client
           .from('trips')
@@ -105,8 +110,8 @@ class SupabaseSearchApi implements SearchApi {
           .eq('origin_station_id', originId)
           .eq('destination_station_id', destinationId)
           .eq('active', true)
-          .gte('departure_at', dayStart.toIso8601String())
-          .lt('departure_at', dayEnd.toIso8601String())
+          .gte('departure_at', fromIso)
+          .lt('departure_at', toIso)
           .order('departure_at', ascending: true)
           .timeout(queryTimeout);
       final trips = (rows as List)

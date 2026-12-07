@@ -64,6 +64,11 @@ class PostEngagement extends StatefulWidget {
   /// own-write-only behaviour.
   final Stream<RatingRealtimeEvent>? ratingRealtime;
 
+  /// Shared freshness signal fired when the app resumes. Realtime does not
+  /// replay events missed while the socket was down, so counts and stars are
+  /// re-read from the authoritative tables on resume.
+  final Listenable? refreshSignal;
+
   const PostEngagement({
     super.key,
     required this.post,
@@ -76,6 +81,7 @@ class PostEngagement extends StatefulWidget {
     required this.deleteRating,
     this.realtime,
     this.ratingRealtime,
+    this.refreshSignal,
   });
 
   @override
@@ -113,6 +119,7 @@ class _PostEngagementState extends State<PostEngagement> {
     _loadFor(widget.post.id);
     _listenRealtime();
     _listenRatingRealtime();
+    widget.refreshSignal?.addListener(_onRefreshSignal);
   }
 
   @override
@@ -131,6 +138,20 @@ class _PostEngagementState extends State<PostEngagement> {
       _ratingSub = null;
       _listenRatingRealtime();
     }
+    if (oldWidget.refreshSignal != widget.refreshSignal) {
+      oldWidget.refreshSignal?.removeListener(_onRefreshSignal);
+      widget.refreshSignal?.addListener(_onRefreshSignal);
+    }
+  }
+
+  /// Authoritative re-read after a resume-style signal. Never applies a
+  /// delta, so a missed event can only cause a refetch, never a wrong count.
+  void _onRefreshSignal() {
+    if (!mounted) return;
+    final postId = widget.post.id;
+    if (postId == null || postId.isEmpty) return;
+    unawaited(_reactions.refresh());
+    unawaited(_refreshRatingsCoalesced());
   }
 
   /// Reconciles against the authoritative rows whenever ANOTHER client
@@ -193,6 +214,7 @@ class _PostEngagementState extends State<PostEngagement> {
 
   @override
   void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
     unawaited(_realtimeSub?.cancel());
     _realtimeSub = null;
     _ratingDebounce?.cancel();

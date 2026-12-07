@@ -138,7 +138,17 @@ List<Station> f19Stations() => const <Station>[
 ];
 
 List<Trip> f19Trips() {
-  final DateTime dep = DateTime(2026, 10, 15, 8, 0);
+  // Relative, not a fixed calendar day: the results screen now marks a
+  // departure that has already passed as Departed and refuses to open seat
+  // selection, so a hard-coded date would silently rot.
+  final DateTime today = DateTime.now();
+  final DateTime dep = DateTime(
+    today.year,
+    today.month,
+    today.day,
+    8,
+    0,
+  ).add(const Duration(days: 2));
   final DateTime arr = dep.add(const Duration(hours: 3, minutes: 45));
   return <Trip>[
     Trip(

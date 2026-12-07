@@ -31,12 +31,17 @@ class SearchResultsScreen extends StatelessWidget {
   final VoidCallback? onRetry;
   final ValueChanged<DateTime>? onDateSelected;
 
+  /// Test seam for "has this train already left?" — production leaves this
+  /// null and the screen uses [DateTime.now].
+  final DateTime Function()? clock;
+
   const SearchResultsScreen({
     super.key,
     required this.state,
     required this.onSelectTrip,
     this.onRetry,
     this.onDateSelected,
+    this.clock,
   });
 
   Future<void> _changeDate(DateTime date) async {
@@ -260,6 +265,7 @@ class SearchResultsScreen extends StatelessWidget {
       );
     }
     final String? rankingNote = state.rankingNote;
+    final DateTime now = (clock ?? DateTime.now)();
     return Column(
       children: [
         // P25: always say WHICH ranking produced this list. When smart
@@ -276,15 +282,37 @@ class SearchResultsScreen extends StatelessWidget {
             itemCount: state.results.length,
             itemBuilder: (context, index) {
               final trip = state.results[index];
+              final bool departed = trip.departureAt.isBefore(now);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _TripCard(
                   trip: trip,
+                  departed: departed,
                   originCode: state.stationCode(trip.originStationId),
                   originName: state.stationName(trip.originStationId),
                   destinationCode: state.stationCode(trip.destinationStationId),
                   destinationName: state.stationName(trip.destinationStationId),
-                  onTap: () => onSelectTrip(trip),
+                  onTap: () {
+                    if (departed) {
+                      // The server refuses to book a departed trip
+                      // (TRIP_UNAVAILABLE). Say that here instead of letting
+                      // the passenger walk through seat selection and
+                      // payment only to fail at the end.
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'This train departed at '
+                              '${formatTime12(trip.departureAt)}. '
+                              'Pick a later departure or another date.',
+                            ),
+                          ),
+                        );
+                      return;
+                    }
+                    onSelectTrip(trip);
+                  },
                 ),
               );
             },
@@ -297,6 +325,7 @@ class SearchResultsScreen extends StatelessWidget {
 
 class _TripCard extends StatelessWidget {
   final Trip trip;
+  final bool departed;
   final String originCode;
   final String originName;
   final String destinationCode;
@@ -305,6 +334,7 @@ class _TripCard extends StatelessWidget {
 
   const _TripCard({
     required this.trip,
+    this.departed = false,
     required this.originCode,
     required this.originName,
     required this.destinationCode,
@@ -314,46 +344,118 @@ class _TripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressScale(
-      onTap: onTap,
-      child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      trip.trainName,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+    return Opacity(
+      opacity: departed ? 0.55 : 1,
+      child: PressScale(
+        onTap: onTap,
+        child: Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        trip.trainName,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
-                  ),
-                  Text(
-                    'BDT ${trip.fareBdt}',
-                    style: const TextStyle(
-                      color: _primaryTeal,
-                      fontWeight: FontWeight.bold,
+                    if (departed) ...<Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE7ECEF),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'Departed',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF5A6B73),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      'BDT ${trip.fareBdt}',
+                      style: const TextStyle(
+                        color: _primaryTeal,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            originCode,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            originName,
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.east,
+                      size: 16,
+                      color: Colors.grey,
+                      semanticLabel: 'to',
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            destinationCode,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            destinationName,
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          originCode,
+                          formatTime12(trip.departureAt),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          originName,
+                          formatShortDate(trip.departureAt),
                           style: const TextStyle(
                             color: Colors.grey,
                             fontSize: 12,
@@ -361,23 +463,27 @@ class _TripCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  const Icon(
-                    Icons.east,
-                    size: 16,
-                    color: Colors.grey,
-                    semanticLabel: 'to',
-                  ),
-                  Expanded(
-                    child: Column(
+                    Column(
+                      children: [
+                        const Icon(Icons.train, color: _primaryTeal, size: 20),
+                        Text(
+                          formatDuration(trip.departureAt, trip.arrivalAt),
+                          style: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          destinationCode,
+                          formatTime12(trip.arrivalAt),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          destinationName,
+                          formatShortDate(trip.arrivalAt),
                           style: const TextStyle(
                             color: Colors.grey,
                             fontSize: 12,
@@ -385,60 +491,10 @@ class _TripCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        formatTime12(trip.departureAt),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        formatShortDate(trip.departureAt),
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    children: [
-                      const Icon(Icons.train, color: _primaryTeal, size: 20),
-                      Text(
-                        formatDuration(trip.departureAt, trip.arrivalAt),
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        formatTime12(trip.arrivalAt),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        formatShortDate(trip.arrivalAt),
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

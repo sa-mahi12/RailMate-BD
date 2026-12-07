@@ -1037,13 +1037,18 @@ class AppDependencies {
             return parseBookTripResponse(data);
           },
           onError: (Object error) {
-            // `functions.invoke` throws before any body is read when the Edge
-            // rejects the JWT, so the Edge's own UNAUTHORIZED payload never
-            // arrives. Map the HTTP status here instead of letting the screen
-            // report a generic "check your connection" failure.
-            if (error is FunctionException &&
-                (error.status == 401 || error.status == 403)) {
-              throw const BookingSubmitException('UNAUTHORIZED');
+            if (error is FunctionException) {
+              // Status 0 means the request never reached the Edge (transport
+              // or timeout), so no server reason exists; the caller keeps its
+              // "check your connection" copy for that case.
+              if (error.status == 0) throw error;
+              // `functions.invoke` throws before any body is read when the
+              // Edge rejects the JWT, so the Edge's own UNAUTHORIZED payload
+              // never arrives. Map status + body here instead of letting the
+              // screen report a generic "check your connection" failure.
+              throw BookingSubmitException(
+                bookingErrorCode(error.status, error.details),
+              );
             }
             throw error;
           },
@@ -1057,6 +1062,32 @@ class AppDependencies {
   /// Vault scoped to one account so two accounts never share key material.
   ByokVault vaultFor(String? accountId) =>
       ByokVault(backend: SecureStorageBackend(), accountId: accountId);
+}
+
+/// Maps a failed `functions.invoke` call onto the public booking error code.
+///
+/// Pure so the status/body contract is testable without a live client. The
+/// Edge sends a JSON `{code}` body with every non-2xx; that code names the
+/// genuine cause (`TRIP_UNAVAILABLE`, `SEAT_UNAVAILABLE`, ...). Only when no
+/// code is readable does the HTTP status decide, and the last resort is the
+/// generic `BOOKING_FAILED` (never a bare status number on screen).
+String bookingErrorCode(int status, Object? details) {
+  if (status == 401 || status == 403) return 'UNAUTHORIZED';
+  final String? code = _serverErrorCode(details);
+  if (code != null) return code;
+  if (status == 429) return 'RATE_LIMITED';
+  return 'BOOKING_FAILED';
+}
+
+/// Reads the `code` field from an Edge Function error payload. `invoke`
+/// surfaces the decoded JSON body as [FunctionException.details]; anything
+/// that is not a map with a non-empty string code returns null.
+String? _serverErrorCode(Object? details) {
+  if (details is Map) {
+    final Object? code = details['code'];
+    if (code is String && code.isNotEmpty) return code;
+  }
+  return null;
 }
 
 /// Genuine booking-submit failure from the `book-trip` Edge Function.
@@ -1088,6 +1119,15 @@ class BookingSubmitException implements Exception {
             'no booking created, no charge.';
       case 'UNAUTHORIZED':
         return 'Please sign in again to complete the booking.';
+      case 'RATE_LIMITED':
+        return 'Too many booking attempts in a row. '
+            'Please wait a moment and try again.';
+      case 'ALREADY_CANCELLED':
+        return 'This booking was already cancelled, so it cannot be reused. '
+            'No new booking was created.';
+      case 'INVALID_REQUEST':
+        return 'The server rejected this booking request. '
+            'No booking was created.';
       default:
         // Consumer gate: unknown server codes never reach the UI as
         // `Booking failed (SOME_CODE)`. The code stays on the exception

@@ -1073,8 +1073,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
     // Board is index 2: returning to it re-reads the newest page when the
     // last read is stale, so posts created while another tab was open still
-    // appear even if realtime was disconnected in between.
+    // appear even if realtime was disconnected in between. Reaction, rating
+    // and open-thread counts get the same authoritative re-read because a
+    // missed realtime event is never replayed.
     if (index == 2) {
+      _boardResumeTick.value++;
       unawaited(_refreshBoardIfStale());
     }
     setState(() => _index = index);
@@ -1511,7 +1514,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   commentEvents: _commentEvents?.stream,
                   reactionEvents: _reactionEvents?.stream,
                   ratingEvents: _ratingEvents?.stream,
-                  commentRefreshSignal: _boardResumeTick,
+                  refreshSignal: _boardResumeTick,
                   // P42: attachments, safe author identity, share/copy/report
                   // and the public profile page.
                   resolveAttachmentUrl: widget.dependencies.boardAttachmentUrl,

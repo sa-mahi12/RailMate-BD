@@ -164,7 +164,7 @@ class _CommentSectionState extends State<CommentSection> {
   void _onRefreshSignal() {
     if (!mounted || !_expanded) return;
     if (_thread.status == CommentThreadStatus.idle) return;
-    unawaited(_thread.load());
+    unawaited(_thread.load(silent: true));
   }
 
   @override
@@ -252,8 +252,13 @@ class _CommentSectionState extends State<CommentSection> {
 
   void _toggle() {
     setState(() => _expanded = !_expanded);
-    if (_expanded && _thread.status == CommentThreadStatus.idle) {
-      _thread.load();
+    if (_expanded) {
+      // Re-opening an already loaded thread re-reads it: comments written
+      // while it was collapsed (or while the app was backgrounded) would
+      // otherwise never appear. `silent` keeps the existing rows visible.
+      unawaited(
+        _thread.load(silent: _thread.status != CommentThreadStatus.idle),
+      );
     }
   }
 

@@ -106,7 +106,28 @@ kept, so existing bookings stay valid.
 Realtime only carries changes made while the client socket is connected; it
 does not replay what happened while the app was backgrounded. The shell now
 re-reads the newest board page on app resume and when the reader returns to
-the Board tab (10-second freshness window, single-flight). A post created from
-another account or on the public site therefore appears without a manual
-pull-to-refresh. Regression tests:
-`test/app/board_feed_freshness_test.dart`.
+the Board tab (10-second freshness window, single-flight). Reaction and rating
+counts get the same authoritative re-read, and an already-open comment thread
+re-reads its first page (silently, keeping the rows on screen). A post created
+from another account or on the public site therefore appears without a manual
+pull-to-refresh. Regression tests: `test/app/board_feed_freshness_test.dart`
+and the `resume freshness signal` group in
+`test/board/comment_section_test.dart`.
+
+## Booking honesty
+
+* **Local time.** `trips.departure_at` is `timestamptz`; `Trip.fromMap` now
+  converts to device-local once, so an 06:40 Dhaka train no longer renders as
+  "12:40 AM". The search range is sent as explicit UTC instants, so the day
+  boundary is the passenger's midnight, not UTC midnight.
+* **Departed trains are labelled, not bookable.** A card whose departure has
+  passed shows a `Departed` chip at reduced opacity; tapping it explains the
+  departure time instead of opening seat selection. The server already
+  refuses these trips (`TRIP_UNAVAILABLE`), so the UI no longer walks the
+  passenger through payment to fail at the end.
+* **Real failure reasons.** `functions.invoke` surfaces the Edge JSON body on
+  `FunctionException.details`; `bookingErrorCode(status, details)` maps it to
+  the real code (`SEAT_UNAVAILABLE`, `TRIP_UNAVAILABLE`,
+  `IDEMPOTENCY_CONFLICT`, `RATE_LIMITED`, `UNAUTHORIZED`), each with its own
+  sentence. Previously every 409 became "check your connection". Unit tests:
+  `test/booking/booking_error_code_test.dart`.

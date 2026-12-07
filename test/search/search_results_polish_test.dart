@@ -46,11 +46,15 @@ void main() {
     WidgetTester tester,
     SearchState state, {
     void Function(Trip)? onSelect,
+    DateTime Function()? clock,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SearchResultsScreen(
           state: state,
+          // The fixture trains depart 07:00 on 2026-10-06; pin "now" just
+          // before that so a card is bookable unless a test says otherwise.
+          clock: clock ?? () => DateTime(2026, 10, 6, 6, 0),
           onSelectTrip: onSelect ?? (_) {},
         ),
       ),
@@ -158,6 +162,34 @@ void main() {
       await tester.tap(find.text('Padma Express (Demo)'));
       await tester.pumpAndSettle();
       expect(selected?.id, 't1');
+    });
+
+    testWidgets('a departed train is labelled and cannot open booking', (
+      WidgetTester tester,
+    ) async {
+      final state = stateWith(results: [trip('t1', 'Padma Express (Demo)')]);
+      addTearDown(state.dispose);
+      Trip? selected;
+      // 07:20 is after the fixture's 07:00 departure: the server would
+      // refuse with TRIP_UNAVAILABLE, so the UI must say so up front.
+      await pumpResults(
+        tester,
+        state,
+        onSelect: (t) => selected = t,
+        clock: () => DateTime(2026, 10, 6, 7, 20),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Departed'), findsOneWidget);
+
+      await tester.tap(find.text('Padma Express (Demo)'));
+      await tester.pumpAndSettle();
+
+      expect(selected, isNull, reason: 'no seat/payment walk for a gone train');
+      expect(
+        find.textContaining('Pick a later departure or another date.'),
+        findsOneWidget,
+      );
     });
   });
 }
