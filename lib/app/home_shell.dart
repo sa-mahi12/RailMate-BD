@@ -32,6 +32,7 @@ import '../features/booking/seat_ui/seat_selection_state.dart';
 import '../features/bookings/booking_history.dart';
 import '../features/bookings/booking_history_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/project/erd_screen.dart';
 import '../features/project/requirements_screen.dart';
 import '../features/search/home/recent_searches_store.dart';
 import '../features/search/home/upcoming_booking.dart';
@@ -503,6 +504,10 @@ class _HomeShellState extends State<HomeShell> {
         _keys[_index].currentState?.pushNamed(AppRoutes.keySetup);
       case 'signup':
         _keys[_index].currentState?.pushNamed(AppRoutes.register);
+      case 'erd':
+        _keys[_index].currentState?.push(
+          MaterialPageRoute<void>(builder: (_) => const ErdScreen()),
+        );
     }
   }
 

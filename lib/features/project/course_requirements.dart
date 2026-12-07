@@ -5,8 +5,8 @@
 /// * [RequirementStatus.inApp] - a real, reachable flow exists in this build.
 /// * [RequirementStatus.substituted] - the requirement is met with an agreed
 ///   equivalent (e.g. OpenStreetMap for Google Maps) and is labelled as such.
-/// * [RequirementStatus.outside] - the item is not an app feature (ERD PDF,
-///   the TBD task) or still needs an owner action (live OpenRouter call).
+/// * [RequirementStatus.outside] - the item still needs an owner action or has
+///   not been announced (the TBD task).
 ///
 /// Nothing here claims a feature the app cannot demonstrate. `whereToLook` is
 /// the path the teacher should tap, and `demoKey` opens that path directly when
@@ -62,17 +62,17 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     title: 'ERD deliverable',
     asked: 'Submit an ERD as a scalable PDF (Visio, EDrawMax, LaTeX, …).',
     howMet:
-        'The database this app runs on: 27 tables and 2 views in the hosted '
-        'Postgres schema (bookings, seats, trips, profiles, posts, comments, '
-        'reactions, ratings, reports, moderation, staff roles, verification).',
+        'The live schema is drawn as a vector diagram: 27 tables, 2 views and '
+        '45 foreign keys, generated from the catalog by '
+        'scripts/generate_erd.py into a two-page A2 PDF and shown in the app.',
     whereToLook:
-        'Handed in as a PDF with the project. The schema it must draw is the '
-        'live one created by supabase/migrations/.',
-    status: RequirementStatus.outside,
+        'Course requirements → ERD deliverable → Show me (Diagram or Tables).',
+    status: RequirementStatus.inApp,
+    demoKey: 'erd',
     note:
-        'A drawing tool is not part of the app, so this screen cannot render '
-        'it. Keep the ERD PDF in the submission folder; the migration files '
-        'are the source of truth if it needs redrawing.',
+        'The PDF is docs/architecture/erd.pdf; the diagram asset and this '
+        'screen are generated from the same layout, so they cannot disagree '
+        'with the migrations.',
   ),
   CourseRequirement(
     number: 2,

@@ -39,6 +39,7 @@ void main() {
         'ai',
         'signup',
         'profile',
+        'erd',
       };
       for (final CourseRequirement r in courseRequirements) {
         if (r.demoKey == null) continue;
@@ -52,8 +53,11 @@ void main() {
       final CourseRequirement tbd = courseRequirements[23];
       expect(tbd.status, RequirementStatus.outside);
       expect(tbd.howMet.toLowerCase(), contains('not implemented'));
-      // 17 rows are reachable in this build; the rest are declared above.
-      expect(inAppRequirementCount(), 18);
+      // 19 rows are reachable in this build; the rest are declared above.
+      expect(inAppRequirementCount(), 19);
+      // The ERD row is now backed by a real artifact and a screen.
+      expect(courseRequirements[0].status, RequirementStatus.inApp);
+      expect(courseRequirements[0].demoKey, 'erd');
     });
   });
 

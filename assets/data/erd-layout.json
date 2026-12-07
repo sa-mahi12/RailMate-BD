@@ -1,0 +1,2310 @@
+{
+ "capturedOn": "2026-12-07",
+ "source": "hosted Supabase project psuzlyingfmstnyfvlnj, schema public",
+ "width": 1684.0,
+ "height": 1191.0,
+ "groups": {
+  "external": "Supabase auth schema (not owned by this app)",
+  "identity": "Accounts and staff roles",
+  "rail": "Stations, trips, seats and bookings",
+  "board": "Journey Board posts and engagement",
+  "moderation": "Reports, cases, actions and sanctions",
+  "verification": "Phone verification and the Telegram webhook",
+  "views": "Read-only views"
+ },
+ "tableCount": 27,
+ "viewCount": 2,
+ "foreignKeyCount": 45,
+ "boxes": [
+  {
+   "name": "auth.users",
+   "kind": "external",
+   "group": "external",
+   "x": 689.6,
+   "y": 463.67,
+   "w": 304.8,
+   "h": 41.4,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 487.47
+    },
+    {
+     "name": "owned by Supabase Auth",
+     "type": "",
+     "pk": false,
+     "uq": false,
+     "note": true,
+     "y": 497.17
+    }
+   ]
+  },
+  {
+   "name": "profiles",
+   "kind": "table",
+   "group": "identity",
+   "x": 48.0,
+   "y": 118.0,
+   "w": 304.8,
+   "h": 51.1,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 141.8
+    },
+    {
+     "name": "display_name",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 151.5
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 161.2
+    }
+   ]
+  },
+  {
+   "name": "usernames",
+   "kind": "table",
+   "group": "identity",
+   "x": 368.8,
+   "y": 118.0,
+   "w": 304.8,
+   "h": 51.1,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "username",
+     "type": "text",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 141.8
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": true,
+     "note": false,
+     "y": 151.5
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 161.2
+    }
+   ]
+  },
+  {
+   "name": "staff_roles",
+   "kind": "table",
+   "group": "identity",
+   "x": 689.6,
+   "y": 118.0,
+   "w": 304.8,
+   "h": 60.8,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 141.8
+    },
+    {
+     "name": "role",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 151.5
+    },
+    {
+     "name": "granted_by",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 161.2
+    },
+    {
+     "name": "granted_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 170.9
+    }
+   ]
+  },
+  {
+   "name": "staff_capabilities",
+   "kind": "table",
+   "group": "identity",
+   "x": 1010.4,
+   "y": 118.0,
+   "w": 304.8,
+   "h": 60.8,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 141.8
+    },
+    {
+     "name": "capability",
+     "type": "text",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 151.5
+    },
+    {
+     "name": "granted_by",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 161.2
+    },
+    {
+     "name": "granted_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 170.9
+    }
+   ]
+  },
+  {
+   "name": "staff_role_audit",
+   "kind": "table",
+   "group": "identity",
+   "x": 1331.2,
+   "y": 118.0,
+   "w": 304.8,
+   "h": 99.6,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 141.8
+    },
+    {
+     "name": "actor_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 151.5
+    },
+    {
+     "name": "target_user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 161.2
+    },
+    {
+     "name": "action",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 170.9
+    },
+    {
+     "name": "role_before",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 180.6
+    },
+    {
+     "name": "role_after",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 190.3
+    },
+    {
+     "name": "capability",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 200.0
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 209.7
+    }
+   ]
+  },
+  {
+   "name": "stations",
+   "kind": "table",
+   "group": "rail",
+   "x": 48.0,
+   "y": 290.83,
+   "w": 304.8,
+   "h": 70.5,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 314.63
+    },
+    {
+     "name": "code",
+     "type": "text",
+     "pk": false,
+     "uq": true,
+     "note": false,
+     "y": 324.33
+    },
+    {
+     "name": "name",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 334.03
+    },
+    {
+     "name": "latitude",
+     "type": "numeric(9,6)",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 343.73
+    },
+    {
+     "name": "longitude",
+     "type": "numeric(9,6)",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 353.43
+    }
+   ]
+  },
+  {
+   "name": "trips",
+   "kind": "table",
+   "group": "rail",
+   "x": 368.8,
+   "y": 290.83,
+   "w": 304.8,
+   "h": 109.3,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 314.63
+    },
+    {
+     "name": "train_name",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 324.33
+    },
+    {
+     "name": "origin_station_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 334.03
+    },
+    {
+     "name": "destination_station_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 343.73
+    },
+    {
+     "name": "departure_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 353.43
+    },
+    {
+     "name": "arrival_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 363.13
+    },
+    {
+     "name": "fare_bdt",
+     "type": "integer",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 372.83
+    },
+    {
+     "name": "active",
+     "type": "boolean",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 382.53
+    },
+    {
+     "name": "demo_key",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 392.23
+    }
+   ]
+  },
+  {
+   "name": "trip_seats",
+   "kind": "table",
+   "group": "rail",
+   "x": 689.6,
+   "y": 290.83,
+   "w": 304.8,
+   "h": 70.5,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 314.63
+    },
+    {
+     "name": "trip_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 324.33
+    },
+    {
+     "name": "seat_code",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 334.03
+    },
+    {
+     "name": "booking_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 343.73
+    },
+    {
+     "name": "demo_reserved",
+     "type": "boolean",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 353.43
+    }
+   ]
+  },
+  {
+   "name": "bookings",
+   "kind": "table",
+   "group": "rail",
+   "x": 1010.4,
+   "y": 290.83,
+   "w": 304.8,
+   "h": 109.3,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 314.63
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 324.33
+    },
+    {
+     "name": "trip_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 334.03
+    },
+    {
+     "name": "request_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 343.73
+    },
+    {
+     "name": "request_fingerprint",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 353.43
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 363.13
+    },
+    {
+     "name": "total_fare_bdt",
+     "type": "integer",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 372.83
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 382.53
+    },
+    {
+     "name": "cancelled_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 392.23
+    }
+   ]
+  },
+  {
+   "name": "booking_passengers",
+   "kind": "table",
+   "group": "rail",
+   "x": 1331.2,
+   "y": 290.83,
+   "w": 304.8,
+   "h": 60.8,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 314.63
+    },
+    {
+     "name": "booking_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 324.33
+    },
+    {
+     "name": "passenger_order",
+     "type": "integer",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 334.03
+    },
+    {
+     "name": "passenger_name",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 343.73
+    }
+   ]
+  },
+  {
+   "name": "booking_seats",
+   "kind": "table",
+   "group": "rail",
+   "x": 48.0,
+   "y": 463.67,
+   "w": 304.8,
+   "h": 60.8,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 487.47
+    },
+    {
+     "name": "booking_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 497.17
+    },
+    {
+     "name": "trip_seat_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 506.87
+    },
+    {
+     "name": "passenger_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 516.57
+    }
+   ]
+  },
+  {
+   "name": "posts",
+   "kind": "table",
+   "group": "board",
+   "x": 368.8,
+   "y": 463.67,
+   "w": 304.8,
+   "h": 109.3,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 487.47
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 497.17
+    },
+    {
+     "name": "body",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 506.87
+    },
+    {
+     "name": "image_path",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 516.57
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 526.27
+    },
+    {
+     "name": "edited_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 535.97
+    },
+    {
+     "name": "visibility",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 545.67
+    },
+    {
+     "name": "moderated_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 555.37
+    },
+    {
+     "name": "moderated_by",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 565.07
+    }
+   ]
+  },
+  {
+   "name": "post_comments",
+   "kind": "table",
+   "group": "board",
+   "x": 1010.4,
+   "y": 463.67,
+   "w": 304.8,
+   "h": 119.0,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 487.47
+    },
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 497.17
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 506.87
+    },
+    {
+     "name": "body",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 516.57
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 526.27
+    },
+    {
+     "name": "parent_comment_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 535.97
+    },
+    {
+     "name": "edited_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 545.67
+    },
+    {
+     "name": "visibility",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 555.37
+    },
+    {
+     "name": "moderated_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 565.07
+    },
+    {
+     "name": "moderated_by",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 574.77
+    }
+   ]
+  },
+  {
+   "name": "post_reactions",
+   "kind": "table",
+   "group": "board",
+   "x": 1331.2,
+   "y": 463.67,
+   "w": 304.8,
+   "h": 60.8,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 487.47
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 497.17
+    },
+    {
+     "name": "reaction",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 506.87
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 516.57
+    }
+   ]
+  },
+  {
+   "name": "post_ratings",
+   "kind": "table",
+   "group": "board",
+   "x": 48.0,
+   "y": 636.5,
+   "w": 304.8,
+   "h": 60.8,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 660.3
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 670.0
+    },
+    {
+     "name": "stars",
+     "type": "integer",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 679.7
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 689.4
+    }
+   ]
+  },
+  {
+   "name": "post_attachments",
+   "kind": "table",
+   "group": "board",
+   "x": 368.8,
+   "y": 636.5,
+   "w": 304.8,
+   "h": 138.4,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 660.3
+    },
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 670.0
+    },
+    {
+     "name": "owner_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 679.7
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 689.4
+    },
+    {
+     "name": "storage_path",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 699.1
+    },
+    {
+     "name": "external_url",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 708.8
+    },
+    {
+     "name": "mime_type",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 718.5
+    },
+    {
+     "name": "original_filename",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 728.2
+    },
+    {
+     "name": "file_size_bytes",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 737.9
+    },
+    {
+     "name": "display_order",
+     "type": "integer",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 747.6
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 757.3
+    },
+    {
+     "name": "position",
+     "type": "integer",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 767.0
+    }
+   ]
+  },
+  {
+   "name": "post_hides",
+   "kind": "table",
+   "group": "board",
+   "x": 689.6,
+   "y": 636.5,
+   "w": 304.8,
+   "h": 51.1,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 660.3
+    },
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 670.0
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 679.7
+    }
+   ]
+  },
+  {
+   "name": "post_media_cleanup",
+   "kind": "table",
+   "group": "board",
+   "x": 1010.4,
+   "y": 636.5,
+   "w": 304.8,
+   "h": 119.0,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 660.3
+    },
+    {
+     "name": "owner_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 670.0
+    },
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 679.7
+    },
+    {
+     "name": "storage_path",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 689.4
+    },
+    {
+     "name": "bucket",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 699.1
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 708.8
+    },
+    {
+     "name": "attempts",
+     "type": "integer",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 718.5
+    },
+    {
+     "name": "last_error",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 728.2
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 737.9
+    },
+    {
+     "name": "updated_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 747.6
+    }
+   ]
+  },
+  {
+   "name": "moderation_cases",
+   "kind": "table",
+   "group": "moderation",
+   "x": 1331.2,
+   "y": 636.5,
+   "w": 304.8,
+   "h": 89.9,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 660.3
+    },
+    {
+     "name": "target_type",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 670.0
+    },
+    {
+     "name": "target_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 679.7
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 689.4
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 699.1
+    },
+    {
+     "name": "updated_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 708.8
+    },
+    {
+     "name": "last_report_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 718.5
+    }
+   ]
+  },
+  {
+   "name": "moderation_reports",
+   "kind": "table",
+   "group": "moderation",
+   "x": 48.0,
+   "y": 809.33,
+   "w": 304.8,
+   "h": 109.3,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 833.13
+    },
+    {
+     "name": "case_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 842.83
+    },
+    {
+     "name": "reporter_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 852.53
+    },
+    {
+     "name": "target_type",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 862.23
+    },
+    {
+     "name": "target_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 871.93
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 881.63
+    },
+    {
+     "name": "details",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 891.33
+    },
+    {
+     "name": "state",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 901.03
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 910.73
+    }
+   ]
+  },
+  {
+   "name": "moderation_actions",
+   "kind": "table",
+   "group": "moderation",
+   "x": 368.8,
+   "y": 809.33,
+   "w": 304.8,
+   "h": 128.7,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 833.13
+    },
+    {
+     "name": "case_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 842.83
+    },
+    {
+     "name": "actor_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 852.53
+    },
+    {
+     "name": "action",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 862.23
+    },
+    {
+     "name": "target_type",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 871.93
+    },
+    {
+     "name": "target_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 881.63
+    },
+    {
+     "name": "reason_code",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 891.33
+    },
+    {
+     "name": "note",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 901.03
+    },
+    {
+     "name": "before_state",
+     "type": "jsonb",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 910.73
+    },
+    {
+     "name": "after_state",
+     "type": "jsonb",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 920.43
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 930.13
+    }
+   ]
+  },
+  {
+   "name": "post_reports",
+   "kind": "table",
+   "group": "moderation",
+   "x": 689.6,
+   "y": 809.33,
+   "w": 304.8,
+   "h": 89.9,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 833.13
+    },
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 842.83
+    },
+    {
+     "name": "reporter_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 852.53
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 862.23
+    },
+    {
+     "name": "details",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 871.93
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 881.63
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 891.33
+    }
+   ]
+  },
+  {
+   "name": "user_reports",
+   "kind": "table",
+   "group": "moderation",
+   "x": 1010.4,
+   "y": 809.33,
+   "w": 304.8,
+   "h": 89.9,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 833.13
+    },
+    {
+     "name": "reported_user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 842.83
+    },
+    {
+     "name": "reporter_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 852.53
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 862.23
+    },
+    {
+     "name": "details",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 871.93
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 881.63
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 891.33
+    }
+   ]
+  },
+  {
+   "name": "user_blocks",
+   "kind": "table",
+   "group": "moderation",
+   "x": 1331.2,
+   "y": 809.33,
+   "w": 304.8,
+   "h": 51.1,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "blocker_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 833.13
+    },
+    {
+     "name": "blocked_id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 842.83
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 852.53
+    }
+   ]
+  },
+  {
+   "name": "user_sanctions",
+   "kind": "table",
+   "group": "moderation",
+   "x": 48.0,
+   "y": 982.17,
+   "w": 304.8,
+   "h": 99.6,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 1005.97
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1015.67
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1025.37
+    },
+    {
+     "name": "reason_code",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1035.07
+    },
+    {
+     "name": "note",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1044.77
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1054.47
+    },
+    {
+     "name": "expires_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1064.17
+    },
+    {
+     "name": "issued_by",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1073.87
+    }
+   ]
+  },
+  {
+   "name": "phone_verifications",
+   "kind": "table",
+   "group": "verification",
+   "x": 368.8,
+   "y": 982.17,
+   "w": 304.8,
+   "h": 167.5,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 1005.97
+    },
+    {
+     "name": "user_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1015.67
+    },
+    {
+     "name": "token_hash",
+     "type": "text",
+     "pk": false,
+     "uq": true,
+     "note": false,
+     "y": 1025.37
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1035.07
+    },
+    {
+     "name": "method",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1044.77
+    },
+    {
+     "name": "telegram_user_id",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1054.47
+    },
+    {
+     "name": "phone_e164",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1064.17
+    },
+    {
+     "name": "phone_masked",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1073.87
+    },
+    {
+     "name": "created_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1083.57
+    },
+    {
+     "name": "expires_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1093.27
+    },
+    {
+     "name": "bound_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1102.97
+    },
+    {
+     "name": "verified_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1112.67
+    },
+    {
+     "name": "consumed_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1122.37
+    },
+    {
+     "name": "cancelled_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1132.07
+    },
+    {
+     "name": "verification_update_id",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1141.77
+    }
+   ]
+  },
+  {
+   "name": "telegram_webhook_updates",
+   "kind": "table",
+   "group": "verification",
+   "x": 689.6,
+   "y": 982.17,
+   "w": 304.8,
+   "h": 80.2,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "update_id",
+     "type": "bigint",
+     "pk": true,
+     "uq": false,
+     "note": false,
+     "y": 1005.97
+    },
+    {
+     "name": "received_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1015.67
+    },
+    {
+     "name": "state",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1025.37
+    },
+    {
+     "name": "claim_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1035.07
+    },
+    {
+     "name": "lease_expires_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1044.77
+    },
+    {
+     "name": "completed_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1054.47
+    }
+   ]
+  },
+  {
+   "name": "public_post_stats",
+   "kind": "view",
+   "group": "views",
+   "x": 1010.4,
+   "y": 982.17,
+   "w": 304.8,
+   "h": 80.2,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "post_id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1005.97
+    },
+    {
+     "name": "like_count",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1015.67
+    },
+    {
+     "name": "dislike_count",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1025.37
+    },
+    {
+     "name": "rating_count",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1035.07
+    },
+    {
+     "name": "rating_average",
+     "type": "numeric",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1044.77
+    },
+    {
+     "name": "comment_count",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1054.47
+    }
+   ]
+  },
+  {
+   "name": "public_profile_cards",
+   "kind": "view",
+   "group": "views",
+   "x": 1331.2,
+   "y": 982.17,
+   "w": 304.8,
+   "h": 70.5,
+   "titleBar": 17.0,
+   "rows": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1005.97
+    },
+    {
+     "name": "username",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1015.67
+    },
+    {
+     "name": "display_name",
+     "type": "text",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1025.37
+    },
+    {
+     "name": "joined_at",
+     "type": "timestamptz",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1035.07
+    },
+    {
+     "name": "post_count",
+     "type": "bigint",
+     "pk": false,
+     "uq": false,
+     "note": false,
+     "y": 1044.77
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "child": "booking_passengers.booking_id",
+   "parent": "bookings.id",
+   "x1": 1331.2,
+   "y1": 324.33,
+   "x2": 1315.2,
+   "y2": 314.63
+  },
+  {
+   "child": "booking_seats.booking_id",
+   "parent": "bookings.id",
+   "x1": 352.8,
+   "y1": 497.17,
+   "x2": 1010.4,
+   "y2": 314.63
+  },
+  {
+   "child": "booking_seats.passenger_id",
+   "parent": "booking_passengers.id",
+   "x1": 352.8,
+   "y1": 516.57,
+   "x2": 1331.2,
+   "y2": 314.63
+  },
+  {
+   "child": "booking_seats.trip_seat_id",
+   "parent": "trip_seats.id",
+   "x1": 352.8,
+   "y1": 506.87,
+   "x2": 689.6,
+   "y2": 314.63
+  },
+  {
+   "child": "bookings.trip_id",
+   "parent": "trips.id",
+   "x1": 1010.4,
+   "y1": 334.03,
+   "x2": 673.6,
+   "y2": 314.63
+  },
+  {
+   "child": "bookings.user_id",
+   "parent": "profiles.id",
+   "x1": 1010.4,
+   "y1": 324.33,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "moderation_actions.actor_id",
+   "parent": "auth.users.id",
+   "x1": 673.6,
+   "y1": 852.53,
+   "x2": 689.6,
+   "y2": 487.47
+  },
+  {
+   "child": "moderation_actions.case_id",
+   "parent": "moderation_cases.id",
+   "x1": 673.6,
+   "y1": 842.83,
+   "x2": 1331.2,
+   "y2": 660.3
+  },
+  {
+   "child": "moderation_reports.case_id",
+   "parent": "moderation_cases.id",
+   "x1": 352.8,
+   "y1": 842.83,
+   "x2": 1331.2,
+   "y2": 660.3
+  },
+  {
+   "child": "moderation_reports.reporter_id",
+   "parent": "profiles.id",
+   "x1": 200.4,
+   "y1": 809.33,
+   "x2": 200.4,
+   "y2": 169.1
+  },
+  {
+   "child": "phone_verifications.user_id",
+   "parent": "auth.users.id",
+   "x1": 673.6,
+   "y1": 1015.67,
+   "x2": 689.6,
+   "y2": 487.47
+  },
+  {
+   "child": "post_attachments.owner_id",
+   "parent": "profiles.id",
+   "x1": 368.8,
+   "y1": 679.7,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "post_attachments.post_id",
+   "parent": "posts.id",
+   "x1": 521.2,
+   "y1": 636.5,
+   "x2": 521.2,
+   "y2": 572.97
+  },
+  {
+   "child": "post_comments.moderated_by",
+   "parent": "auth.users.id",
+   "x1": 1010.4,
+   "y1": 574.77,
+   "x2": 994.4,
+   "y2": 487.47
+  },
+  {
+   "child": "post_comments.parent_comment_id",
+   "parent": "post_comments.id",
+   "x1": 1162.8,
+   "y1": 463.67,
+   "x2": 1162.8,
+   "y2": 582.67
+  },
+  {
+   "child": "post_comments.post_id",
+   "parent": "posts.id",
+   "x1": 1010.4,
+   "y1": 497.17,
+   "x2": 673.6,
+   "y2": 487.47
+  },
+  {
+   "child": "post_comments.user_id",
+   "parent": "profiles.id",
+   "x1": 1010.4,
+   "y1": 506.87,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "post_hides.post_id",
+   "parent": "posts.id",
+   "x1": 689.6,
+   "y1": 670.0,
+   "x2": 673.6,
+   "y2": 487.47
+  },
+  {
+   "child": "post_hides.user_id",
+   "parent": "auth.users.id",
+   "x1": 842.0,
+   "y1": 636.5,
+   "x2": 842.0,
+   "y2": 505.07
+  },
+  {
+   "child": "post_media_cleanup.owner_id",
+   "parent": "profiles.id",
+   "x1": 1010.4,
+   "y1": 670.0,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "post_ratings.post_id",
+   "parent": "posts.id",
+   "x1": 352.8,
+   "y1": 660.3,
+   "x2": 368.8,
+   "y2": 487.47
+  },
+  {
+   "child": "post_ratings.user_id",
+   "parent": "profiles.id",
+   "x1": 200.4,
+   "y1": 636.5,
+   "x2": 200.4,
+   "y2": 169.1
+  },
+  {
+   "child": "post_reactions.post_id",
+   "parent": "posts.id",
+   "x1": 1331.2,
+   "y1": 487.47,
+   "x2": 673.6,
+   "y2": 487.47
+  },
+  {
+   "child": "post_reactions.user_id",
+   "parent": "profiles.id",
+   "x1": 1331.2,
+   "y1": 497.17,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "post_reports.post_id",
+   "parent": "posts.id",
+   "x1": 689.6,
+   "y1": 842.83,
+   "x2": 673.6,
+   "y2": 487.47
+  },
+  {
+   "child": "post_reports.reporter_id",
+   "parent": "profiles.id",
+   "x1": 689.6,
+   "y1": 852.53,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "posts.moderated_by",
+   "parent": "auth.users.id",
+   "x1": 673.6,
+   "y1": 565.07,
+   "x2": 689.6,
+   "y2": 487.47
+  },
+  {
+   "child": "posts.user_id",
+   "parent": "profiles.id",
+   "x1": 368.8,
+   "y1": 497.17,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "profiles.id",
+   "parent": "auth.users.id",
+   "x1": 352.8,
+   "y1": 141.8,
+   "x2": 689.6,
+   "y2": 487.47
+  },
+  {
+   "child": "staff_capabilities.granted_by",
+   "parent": "auth.users.id",
+   "x1": 1010.4,
+   "y1": 161.2,
+   "x2": 994.4,
+   "y2": 487.47
+  },
+  {
+   "child": "staff_capabilities.user_id",
+   "parent": "auth.users.id",
+   "x1": 1010.4,
+   "y1": 141.8,
+   "x2": 994.4,
+   "y2": 487.47
+  },
+  {
+   "child": "staff_role_audit.actor_id",
+   "parent": "auth.users.id",
+   "x1": 1331.2,
+   "y1": 151.5,
+   "x2": 994.4,
+   "y2": 487.47
+  },
+  {
+   "child": "staff_roles.granted_by",
+   "parent": "auth.users.id",
+   "x1": 842.0,
+   "y1": 178.8,
+   "x2": 842.0,
+   "y2": 463.67
+  },
+  {
+   "child": "staff_roles.user_id",
+   "parent": "auth.users.id",
+   "x1": 842.0,
+   "y1": 178.8,
+   "x2": 842.0,
+   "y2": 463.67
+  },
+  {
+   "child": "trip_seats.booking_id",
+   "parent": "bookings.id",
+   "x1": 994.4,
+   "y1": 343.73,
+   "x2": 1010.4,
+   "y2": 314.63
+  },
+  {
+   "child": "trip_seats.trip_id",
+   "parent": "trips.id",
+   "x1": 689.6,
+   "y1": 324.33,
+   "x2": 673.6,
+   "y2": 314.63
+  },
+  {
+   "child": "trips.destination_station_id",
+   "parent": "stations.id",
+   "x1": 368.8,
+   "y1": 343.73,
+   "x2": 352.8,
+   "y2": 314.63
+  },
+  {
+   "child": "trips.origin_station_id",
+   "parent": "stations.id",
+   "x1": 368.8,
+   "y1": 334.03,
+   "x2": 352.8,
+   "y2": 314.63
+  },
+  {
+   "child": "user_blocks.blocked_id",
+   "parent": "auth.users.id",
+   "x1": 1331.2,
+   "y1": 842.83,
+   "x2": 994.4,
+   "y2": 487.47
+  },
+  {
+   "child": "user_blocks.blocker_id",
+   "parent": "auth.users.id",
+   "x1": 1331.2,
+   "y1": 833.13,
+   "x2": 994.4,
+   "y2": 487.47
+  },
+  {
+   "child": "user_reports.reported_user_id",
+   "parent": "profiles.id",
+   "x1": 1010.4,
+   "y1": 842.83,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "user_reports.reporter_id",
+   "parent": "profiles.id",
+   "x1": 1010.4,
+   "y1": 852.53,
+   "x2": 352.8,
+   "y2": 141.8
+  },
+  {
+   "child": "user_sanctions.issued_by",
+   "parent": "auth.users.id",
+   "x1": 352.8,
+   "y1": 1073.87,
+   "x2": 689.6,
+   "y2": 487.47
+  },
+  {
+   "child": "user_sanctions.user_id",
+   "parent": "auth.users.id",
+   "x1": 352.8,
+   "y1": 1015.67,
+   "x2": 689.6,
+   "y2": 487.47
+  },
+  {
+   "child": "usernames.user_id",
+   "parent": "profiles.id",
+   "x1": 368.8,
+   "y1": 151.5,
+   "x2": 352.8,
+   "y2": 141.8
+  }
+ ]
+}

@@ -1,0 +1,445 @@
+{
+  "project": "RailMate BD",
+  "supabaseProject": "psuzlyingfmstnyfvlnj",
+  "schema": "public",
+  "capturedOn": "2026-12-07",
+  "source": "pg_catalog / information_schema on the hosted Supabase project (public schema)",
+  "note": "29 relations = 27 tables + 2 views. Column lines are 'name type [flags]'; flags are pk (primary key) and uq (single-column unique). Foreign keys to auth.users are drawn as an external box.",
+  "facts": [
+    ["Tables", "27"],
+    ["Views", "2"],
+    ["Foreign keys", "45"],
+    ["Tables with row level security", "27 of 27"],
+    ["Row level security policies", "50"],
+    ["Functions", "28"],
+    ["Triggers", "19"],
+    ["Areas", "5 + the external auth schema"]
+  ],
+  "groups": {
+    "external": "Supabase auth schema (not owned by this app)",
+    "identity": "Accounts and staff roles",
+    "rail": "Stations, trips, seats and bookings",
+    "board": "Journey Board posts and engagement",
+    "moderation": "Reports, cases, actions and sanctions",
+    "verification": "Phone verification and the Telegram webhook",
+    "views": "Read-only views"
+  },
+  "relations": [
+    {
+      "name": "auth.users",
+      "kind": "external",
+      "group": "external",
+      "cell": [2, 2],
+      "note": "owned by Supabase Auth",
+      "columns": ["id uuid pk"]
+    },
+    {
+      "name": "profiles",
+      "kind": "table",
+      "group": "identity",
+      "columns": ["id uuid pk", "display_name text", "created_at timestamptz"]
+    },
+    {
+      "name": "usernames",
+      "kind": "table",
+      "group": "identity",
+      "columns": ["username text pk", "user_id uuid uq", "created_at timestamptz"]
+    },
+    {
+      "name": "staff_roles",
+      "kind": "table",
+      "group": "identity",
+      "columns": ["user_id uuid pk", "role text", "granted_by uuid", "granted_at timestamptz"]
+    },
+    {
+      "name": "staff_capabilities",
+      "kind": "table",
+      "group": "identity",
+      "columns": [
+        "user_id uuid pk",
+        "capability text pk",
+        "granted_by uuid",
+        "granted_at timestamptz"
+      ]
+    },
+    {
+      "name": "staff_role_audit",
+      "kind": "table",
+      "group": "identity",
+      "columns": [
+        "id uuid pk",
+        "actor_id uuid",
+        "target_user_id uuid",
+        "action text",
+        "role_before text",
+        "role_after text",
+        "capability text",
+        "created_at timestamptz"
+      ]
+    },
+    {
+      "name": "stations",
+      "kind": "table",
+      "group": "rail",
+      "columns": [
+        "id uuid pk",
+        "code text uq",
+        "name text",
+        "latitude numeric(9,6)",
+        "longitude numeric(9,6)"
+      ]
+    },
+    {
+      "name": "trips",
+      "kind": "table",
+      "group": "rail",
+      "columns": [
+        "id uuid pk",
+        "train_name text",
+        "origin_station_id uuid",
+        "destination_station_id uuid",
+        "departure_at timestamptz",
+        "arrival_at timestamptz",
+        "fare_bdt integer",
+        "active boolean",
+        "demo_key text"
+      ]
+    },
+    {
+      "name": "trip_seats",
+      "kind": "table",
+      "group": "rail",
+      "columns": [
+        "id uuid pk",
+        "trip_id uuid",
+        "seat_code text",
+        "booking_id uuid",
+        "demo_reserved boolean"
+      ]
+    },
+    {
+      "name": "bookings",
+      "kind": "table",
+      "group": "rail",
+      "columns": [
+        "id uuid pk",
+        "user_id uuid",
+        "trip_id uuid",
+        "request_id uuid",
+        "request_fingerprint text",
+        "status text",
+        "total_fare_bdt integer",
+        "created_at timestamptz",
+        "cancelled_at timestamptz"
+      ]
+    },
+    {
+      "name": "booking_passengers",
+      "kind": "table",
+      "group": "rail",
+      "columns": [
+        "id uuid pk",
+        "booking_id uuid",
+        "passenger_order integer",
+        "passenger_name text"
+      ]
+    },
+    {
+      "name": "booking_seats",
+      "kind": "table",
+      "group": "rail",
+      "columns": ["id uuid pk", "booking_id uuid", "trip_seat_id uuid", "passenger_id uuid"]
+    },
+    {
+      "name": "posts",
+      "kind": "table",
+      "group": "board",
+      "columns": [
+        "id uuid pk",
+        "user_id uuid",
+        "body text",
+        "image_path text",
+        "created_at timestamptz",
+        "edited_at timestamptz",
+        "visibility text",
+        "moderated_at timestamptz",
+        "moderated_by uuid"
+      ]
+    },
+    {
+      "name": "post_comments",
+      "kind": "table",
+      "group": "board",
+      "columns": [
+        "id uuid pk",
+        "post_id uuid",
+        "user_id uuid",
+        "body text",
+        "created_at timestamptz",
+        "parent_comment_id uuid",
+        "edited_at timestamptz",
+        "visibility text",
+        "moderated_at timestamptz",
+        "moderated_by uuid"
+      ]
+    },
+    {
+      "name": "post_reactions",
+      "kind": "table",
+      "group": "board",
+      "columns": ["post_id uuid pk", "user_id uuid pk", "reaction text", "created_at timestamptz"]
+    },
+    {
+      "name": "post_ratings",
+      "kind": "table",
+      "group": "board",
+      "columns": ["post_id uuid pk", "user_id uuid pk", "stars integer", "created_at timestamptz"]
+    },
+    {
+      "name": "post_attachments",
+      "kind": "table",
+      "group": "board",
+      "columns": [
+        "id uuid pk",
+        "post_id uuid",
+        "owner_id uuid",
+        "kind text",
+        "storage_path text",
+        "external_url text",
+        "mime_type text",
+        "original_filename text",
+        "file_size_bytes bigint",
+        "display_order integer",
+        "created_at timestamptz",
+        "position integer"
+      ]
+    },
+    {
+      "name": "post_hides",
+      "kind": "table",
+      "group": "board",
+      "columns": ["user_id uuid pk", "post_id uuid pk", "created_at timestamptz"]
+    },
+    {
+      "name": "post_media_cleanup",
+      "kind": "table",
+      "group": "board",
+      "columns": [
+        "id uuid pk",
+        "owner_id uuid",
+        "post_id uuid",
+        "storage_path text",
+        "bucket text",
+        "status text",
+        "attempts integer",
+        "last_error text",
+        "created_at timestamptz",
+        "updated_at timestamptz"
+      ]
+    },
+    {
+      "name": "moderation_cases",
+      "kind": "table",
+      "group": "moderation",
+      "columns": [
+        "id uuid pk",
+        "target_type text",
+        "target_id uuid",
+        "status text",
+        "created_at timestamptz",
+        "updated_at timestamptz",
+        "last_report_at timestamptz"
+      ]
+    },
+    {
+      "name": "moderation_reports",
+      "kind": "table",
+      "group": "moderation",
+      "columns": [
+        "id uuid pk",
+        "case_id uuid",
+        "reporter_id uuid",
+        "target_type text",
+        "target_id uuid",
+        "reason text",
+        "details text",
+        "state text",
+        "created_at timestamptz"
+      ]
+    },
+    {
+      "name": "moderation_actions",
+      "kind": "table",
+      "group": "moderation",
+      "columns": [
+        "id uuid pk",
+        "case_id uuid",
+        "actor_id uuid",
+        "action text",
+        "target_type text",
+        "target_id uuid",
+        "reason_code text",
+        "note text",
+        "before_state jsonb",
+        "after_state jsonb",
+        "created_at timestamptz"
+      ]
+    },
+    {
+      "name": "post_reports",
+      "kind": "table",
+      "group": "moderation",
+      "columns": [
+        "id uuid pk",
+        "post_id uuid",
+        "reporter_id uuid",
+        "reason text",
+        "details text",
+        "status text",
+        "created_at timestamptz"
+      ]
+    },
+    {
+      "name": "user_reports",
+      "kind": "table",
+      "group": "moderation",
+      "columns": [
+        "id uuid pk",
+        "reported_user_id uuid",
+        "reporter_id uuid",
+        "reason text",
+        "details text",
+        "status text",
+        "created_at timestamptz"
+      ]
+    },
+    {
+      "name": "user_blocks",
+      "kind": "table",
+      "group": "moderation",
+      "columns": ["blocker_id uuid pk", "blocked_id uuid pk", "created_at timestamptz"]
+    },
+    {
+      "name": "user_sanctions",
+      "kind": "table",
+      "group": "moderation",
+      "columns": [
+        "id uuid pk",
+        "user_id uuid",
+        "kind text",
+        "reason_code text",
+        "note text",
+        "created_at timestamptz",
+        "expires_at timestamptz",
+        "issued_by uuid"
+      ]
+    },
+    {
+      "name": "phone_verifications",
+      "kind": "table",
+      "group": "verification",
+      "columns": [
+        "id uuid pk",
+        "user_id uuid",
+        "token_hash text uq",
+        "status text",
+        "method text",
+        "telegram_user_id bigint",
+        "phone_e164 text",
+        "phone_masked text",
+        "created_at timestamptz",
+        "expires_at timestamptz",
+        "bound_at timestamptz",
+        "verified_at timestamptz",
+        "consumed_at timestamptz",
+        "cancelled_at timestamptz",
+        "verification_update_id bigint"
+      ]
+    },
+    {
+      "name": "telegram_webhook_updates",
+      "kind": "table",
+      "group": "verification",
+      "columns": [
+        "update_id bigint pk",
+        "received_at timestamptz",
+        "state text",
+        "claim_id uuid",
+        "lease_expires_at timestamptz",
+        "completed_at timestamptz"
+      ]
+    },
+    {
+      "name": "public_post_stats",
+      "kind": "view",
+      "group": "views",
+      "columns": [
+        "post_id uuid",
+        "like_count bigint",
+        "dislike_count bigint",
+        "rating_count bigint",
+        "rating_average numeric",
+        "comment_count bigint"
+      ]
+    },
+    {
+      "name": "public_profile_cards",
+      "kind": "view",
+      "group": "views",
+      "columns": [
+        "id uuid",
+        "username text",
+        "display_name text",
+        "joined_at timestamptz",
+        "post_count bigint"
+      ]
+    }
+  ],
+  "foreignKeys": [
+    ["booking_passengers", "booking_id", "bookings", "id"],
+    ["booking_seats", "booking_id", "bookings", "id"],
+    ["booking_seats", "passenger_id", "booking_passengers", "id"],
+    ["booking_seats", "trip_seat_id", "trip_seats", "id"],
+    ["bookings", "trip_id", "trips", "id"],
+    ["bookings", "user_id", "profiles", "id"],
+    ["moderation_actions", "actor_id", "auth.users", "id"],
+    ["moderation_actions", "case_id", "moderation_cases", "id"],
+    ["moderation_reports", "case_id", "moderation_cases", "id"],
+    ["moderation_reports", "reporter_id", "profiles", "id"],
+    ["phone_verifications", "user_id", "auth.users", "id"],
+    ["post_attachments", "owner_id", "profiles", "id"],
+    ["post_attachments", "post_id", "posts", "id"],
+    ["post_comments", "moderated_by", "auth.users", "id"],
+    ["post_comments", "parent_comment_id", "post_comments", "id"],
+    ["post_comments", "post_id", "posts", "id"],
+    ["post_comments", "user_id", "profiles", "id"],
+    ["post_hides", "post_id", "posts", "id"],
+    ["post_hides", "user_id", "auth.users", "id"],
+    ["post_media_cleanup", "owner_id", "profiles", "id"],
+    ["post_ratings", "post_id", "posts", "id"],
+    ["post_ratings", "user_id", "profiles", "id"],
+    ["post_reactions", "post_id", "posts", "id"],
+    ["post_reactions", "user_id", "profiles", "id"],
+    ["post_reports", "post_id", "posts", "id"],
+    ["post_reports", "reporter_id", "profiles", "id"],
+    ["posts", "moderated_by", "auth.users", "id"],
+    ["posts", "user_id", "profiles", "id"],
+    ["profiles", "id", "auth.users", "id"],
+    ["staff_capabilities", "granted_by", "auth.users", "id"],
+    ["staff_capabilities", "user_id", "auth.users", "id"],
+    ["staff_role_audit", "actor_id", "auth.users", "id"],
+    ["staff_roles", "granted_by", "auth.users", "id"],
+    ["staff_roles", "user_id", "auth.users", "id"],
+    ["trip_seats", "booking_id", "bookings", "id"],
+    ["trip_seats", "trip_id", "trips", "id"],
+    ["trips", "destination_station_id", "stations", "id"],
+    ["trips", "origin_station_id", "stations", "id"],
+    ["user_blocks", "blocked_id", "auth.users", "id"],
+    ["user_blocks", "blocker_id", "auth.users", "id"],
+    ["user_reports", "reported_user_id", "profiles", "id"],
+    ["user_reports", "reporter_id", "profiles", "id"],
+    ["user_sanctions", "issued_by", "auth.users", "id"],
+    ["user_sanctions", "user_id", "auth.users", "id"],
+    ["usernames", "user_id", "profiles", "id"]
+  ]
+}

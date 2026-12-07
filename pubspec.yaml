@@ -74,6 +74,7 @@ flutter:
   assets:
     - assets/models/ranker.tflite
     - assets/data/official-timetable.json
+    - assets/data/erd-layout.json
     - web-guide/index.html
     - web-guide/styles.css
     - web-guide/guide.js

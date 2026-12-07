@@ -6,9 +6,9 @@ import 'demo_video_screen.dart';
 /// Teacher-facing checklist for the course's 24 required features.
 ///
 /// Everything shown here is reachable from the app itself, so nothing has to be
-/// described from memory during a demo. Rows that are not an app feature (the
-/// ERD PDF, the unannounced task) or that still need an owner action say so in
-/// plain words instead of pretending to be finished.
+/// described from memory during a demo. A row that still needs an owner action,
+/// or a requirement that has not been announced, says so in plain words instead
+/// of pretending to be finished.
 class RequirementsScreen extends StatefulWidget {
   /// Opens the feature behind a row. The shell maps the key onto a tab/route;
   /// `video` is handled inside this screen.

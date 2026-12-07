@@ -12,8 +12,8 @@ the app instead of reading source code during the demo.
 
 Each row states what the handout asked for, how this build answers it, where to
 tap and an honest caveat. The chips filter to **All 24**, **In the app**
-(18 rows) and **Needs a look** (the ERD PDF, the four substitutions still
-awaiting teacher sign-off, and the unannounced task).
+(19 rows) and **Needs a look** (the four substitutions still awaiting teacher
+sign-off and the unannounced task).
 
 **Marks:**
 - *In the app* - a real flow exists in this build and the row has a **Show me**
@@ -21,8 +21,24 @@ awaiting teacher sign-off, and the unannounced task).
 - *Equivalent* - met with an agreed substitute (Telegram contact share for SMS,
   OSM for Google Maps, GSAP on the guide page for the animation library, a
   generated PDF ticket for Crystal Reports).
-- *Outside the app* - not an app screen (ERD PDF), needs an owner action (live
-  OpenRouter call), or not announced (R-24).
+- *Outside the app* - needs an owner action (live OpenRouter call) or has not
+  been announced (R-24).
+
+## R-01 ERD (new)
+
+`docs/architecture/erd.pdf` is a two-page vector PDF (A2 landscape) of the live
+schema: 27 tables, 2 views, 45 foreign keys, drawn with the same layout data the
+app renders. Page 1 is the diagram, page 2 lists every foreign key, the tables
+by area and the verified counts (all 27 tables have RLS, 50 policies, 28
+functions, 19 triggers).
+
+Both the PDF and the in-app screen come from one source:
+`docs/architecture/schema.json` -> `python scripts/generate_erd.py` ->
+`docs/architecture/erd.pdf`, `erd.svg` and `assets/data/erd-layout.json`.
+Regenerate after any migration and commit all three outputs. The app shows it
+under **Course requirements -> ERD deliverable -> Show me**, with a **Diagram**
+view (pinch/drag, fit button) and a **Tables** view that lists every column and
+relationship.
 
 ## R-09 video player fix
 
@@ -52,9 +68,6 @@ house, so the tab reads Home / Bookings / Board / Profile at a glance.
 
 ## Still open
 
-- **R-01 ERD PDF**: not in this repository. The schema to draw is the live one
-  created by `supabase/migrations/` (27 tables, 2 views in `public`). Keep the
-  PDF in the submission folder.
 - **R-05, R-10, R-15, R-20 substitutions**: the instructor must accept the
   substitutes; the cards say so.
 - **R-23 live model call**: needs the user's own OpenRouter key on the device.

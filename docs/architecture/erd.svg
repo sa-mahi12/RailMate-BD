@@ -1,0 +1,670 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1684" height="1191" viewBox="0 0 1684 1191" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1684" height="1191" fill="#ffffff"/>
+<text x="40" y="44" font-size="15" fill="#1a2933" font-weight="bold">RailMate BD - entity-relationship diagram</text>
+<text x="40" y="62" font-size="8.2" fill="#6b808a">Hosted Supabase project psuzlyingfmstnyfvlnj, schema public - 27 tables, 2 views, 45 foreign keys - captured 2026-12-07</text>
+<text x="1454" y="28" font-size="6.8" fill="#6b808a" font-weight="bold">LEGEND</text>
+<rect x="1454" y="34" width="9" height="7" fill="#e2ebed" stroke="#0d5966" stroke-width="0.7"/>
+<text x="1467" y="40" font-size="6.8" fill="#1a2933">table</text>
+<rect x="1454" y="44.5" width="9" height="7" fill="#e9eaeb" stroke="#6b707a" stroke-width="0.7" stroke-dasharray="2 1.4"/>
+<text x="1467" y="50.5" font-size="6.8" fill="#1a2933">view</text>
+<rect x="1454" y="55" width="9" height="7" fill="#f0dee0" stroke="#9e262e" stroke-width="0.7" stroke-dasharray="2 1.4"/>
+<text x="1467" y="61" font-size="6.8" fill="#1a2933">external schema</text>
+<line x1="1454" y1="69" x2="1463" y2="69" stroke="#1a2933" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1463" y1="69" x2="1460.056" y2="70.7" stroke="#1a2933" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1463" y1="69" x2="1460.056" y2="67.3" stroke="#1a2933" stroke-width="0.55" stroke-linecap="round"/>
+<text x="1467" y="71.5" font-size="6.8" fill="#1a2933">foreign key (child to parent)</text>
+<line x1="1331.2" y1="324.33" x2="1315.2" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1315.2" y1="314.63" x2="1319.399" y2="314.72" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1315.2" y1="314.63" x2="1317.222" y2="318.311" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="497.17" x2="1010.4" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="314.63" x2="1007.457" y2="317.626" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="314.63" x2="1006.334" y2="313.579" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="516.57" x2="1331.2" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="314.63" x2="1328.062" y2="317.422" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="314.63" x2="1327.213" y2="313.309" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="506.87" x2="689.6" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="314.63" x2="687.482" y2="318.257" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="314.63" x2="685.4" y2="314.609" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="334.03" x2="673.6" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="314.63" x2="677.352" y2="312.743" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="314.63" x2="677.111" y2="316.936" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="324.33" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.866" y2="140.749" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="355.743" y2="144.796" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="852.53" x2="689.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="691.539" y2="491.196" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="687.343" y2="491.012" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="842.83" x2="1331.2" y2="660.3" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="660.3" x2="1328.257" y2="663.296" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="660.3" x2="1327.134" y2="659.249" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="842.83" x2="1331.2" y2="660.3" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="660.3" x2="1328.01" y2="663.031" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="660.3" x2="1327.239" y2="658.903" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="200.4" y1="809.33" x2="200.4" y2="169.1" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="200.4" y1="169.1" x2="202.5" y2="172.737" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="200.4" y1="169.1" x2="198.3" y2="172.737" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="1015.67" x2="689.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="691.589" y2="491.169" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="687.391" y2="491.042" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="368.8" y1="679.7" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="355.007" y2="145.373" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="350.809" y2="145.498" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="521.2" y1="636.5" x2="521.2" y2="572.97" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="521.2" y1="572.97" x2="523.3" y2="576.607" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="521.2" y1="572.97" x2="519.1" y2="576.607" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="574.77" x2="994.4" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="997.121" y2="490.669" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="992.99" y2="491.426" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1162.8" y1="463.67" x2="1162.8" y2="582.67" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1162.8" y1="582.67" x2="1160.7" y2="579.033" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1162.8" y1="582.67" x2="1164.9" y2="579.033" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="497.17" x2="673.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="677.296" y2="485.476" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="677.175" y2="489.674" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="506.87" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.999" y2="141.729" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="354.961" y2="145.402" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="670" x2="673.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="676.01" y2="490.91" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="671.826" y2="491.277" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="636.5" x2="842" y2="505.07" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="505.07" x2="844.1" y2="508.707" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="505.07" x2="839.9" y2="508.707" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="670" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.951" y2="142.441" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="354.321" y2="145.715" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="660.3" x2="368.8" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="368.8" y1="487.47" x2="370.556" y2="491.285" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="368.8" y1="487.47" x2="366.374" y2="490.898" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="200.4" y1="636.5" x2="200.4" y2="169.1" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="200.4" y1="169.1" x2="202.5" y2="172.737" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="200.4" y1="169.1" x2="198.3" y2="172.737" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="487.47" x2="673.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="677.237" y2="485.37" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="677.237" y2="489.57" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="497.17" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.936" y2="141.068" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="355.502" y2="145.016" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="842.83" x2="673.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="675.861" y2="491.009" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="487.47" x2="671.666" y2="491.198" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="852.53" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.255" y2="144.188" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="352.46" y2="145.986" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="565.07" x2="689.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="690.922" y2="491.456" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="686.809" y2="490.608" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="368.8" y1="497.17" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="355.061" y2="145.339" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="350.866" y2="145.528" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="689.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="685.558" y2="486.33" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="688.566" y2="483.399" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="161.2" x2="994.4" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="992.481" y2="483.734" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="996.676" y2="483.94" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="141.8" x2="994.4" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="992.47" y2="483.739" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="996.666" y2="483.934" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="151.5" x2="994.4" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="995.492" y2="483.414" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="998.458" y2="486.388" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="178.8" x2="842" y2="463.67" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="463.67" x2="839.9" y2="460.033" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="463.67" x2="844.1" y2="460.033" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="178.8" x2="842" y2="463.67" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="463.67" x2="839.9" y2="460.033" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="842" y1="463.67" x2="844.1" y2="460.033" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="343.73" x2="1010.4" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="314.63" x2="1010.488" y2="318.829" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="314.63" x2="1006.807" y2="316.806" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="324.33" x2="673.6" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="314.63" x2="677.799" y2="314.72" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="673.6" y1="314.63" x2="675.622" y2="318.311" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="368.8" y1="343.73" x2="352.8" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="314.63" x2="356.393" y2="316.806" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="314.63" x2="352.712" y2="318.829" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="368.8" y1="334.03" x2="352.8" y2="314.63" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="314.63" x2="356.734" y2="316.1" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="314.63" x2="353.494" y2="318.772" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="842.83" x2="994.4" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="998.426" y2="488.665" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="995.378" y2="491.555" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1331.2" y1="833.13" x2="994.4" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="998.442" y2="488.61" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="994.4" y1="487.47" x2="995.434" y2="491.541" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="842.83" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.82" y2="143.016" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="353.757" y2="145.89" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="1010.4" y1="852.53" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.812" y2="143.044" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="353.729" y2="145.896" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="1073.87" x2="689.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="689.609" y2="491.67" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="685.967" y2="489.578" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="1015.67" x2="689.6" y2="487.47" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="689.415" y2="491.666" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="689.6" y1="487.47" x2="685.874" y2="489.408" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="368.8" y1="151.5" x2="352.8" y2="141.8" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="356.999" y2="141.89" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<line x1="352.8" y1="141.8" x2="354.822" y2="145.481" stroke="#8c9ea8" stroke-width="0.55" stroke-linecap="round"/>
+<rect x="689.6" y="463.667" width="304.8" height="41.4" fill="#ffffff" stroke="#9e262e" stroke-width="0.8" stroke-dasharray="3 2"/>
+<rect x="689.6" y="463.667" width="304.8" height="17" fill="#f1e1e2" stroke="#9e262e" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="694.6" y="475.267" font-size="8" fill="#9e262e" font-weight="bold">auth.users  (external)</text>
+<text x="694.6" y="487.467" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="807.6" y="487.467" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="968.4" y="487.467" font-size="6" fill="#9e262e">PK</text>
+<text x="694.6" y="497.167" font-size="6.4" fill="#6b808a">owned by Supabase Auth</text>
+<rect x="48" y="118" width="304.8" height="51.1" fill="#ffffff" stroke="#0d5966" stroke-width="0.8"/>
+<rect x="48" y="118" width="304.8" height="17" fill="#dde8ea" stroke="#0d5966" stroke-width="0.8"/>
+<text x="53" y="129.6" font-size="8" fill="#0d5966" font-weight="bold">profiles</text>
+<text x="53" y="141.8" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="166" y="141.8" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="326.8" y="141.8" font-size="6" fill="#0d5966">PK</text>
+<text x="53" y="151.5" font-size="6.8" fill="#1a2933">display_name</text>
+<text x="166" y="151.5" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="161.2" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="166" y="161.2" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="368.8" y="118" width="304.8" height="51.1" fill="#ffffff" stroke="#0d5966" stroke-width="0.8"/>
+<rect x="368.8" y="118" width="304.8" height="17" fill="#dde8ea" stroke="#0d5966" stroke-width="0.8"/>
+<text x="373.8" y="129.6" font-size="8" fill="#0d5966" font-weight="bold">usernames</text>
+<text x="373.8" y="141.8" font-size="6.8" fill="#1a2933" font-weight="bold">username</text>
+<text x="486.8" y="141.8" font-size="6.8" fill="#6b808a">text</text>
+<text x="647.6" y="141.8" font-size="6" fill="#0d5966">PK</text>
+<text x="373.8" y="151.5" font-size="6.8" fill="#1a2933">user_id</text>
+<text x="486.8" y="151.5" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="647.6" y="151.5" font-size="6" fill="#6b808a">UQ</text>
+<text x="373.8" y="161.2" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="486.8" y="161.2" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="689.6" y="118" width="304.8" height="60.8" fill="#ffffff" stroke="#0d5966" stroke-width="0.8"/>
+<rect x="689.6" y="118" width="304.8" height="17" fill="#dde8ea" stroke="#0d5966" stroke-width="0.8"/>
+<text x="694.6" y="129.6" font-size="8" fill="#0d5966" font-weight="bold">staff_roles</text>
+<text x="694.6" y="141.8" font-size="6.8" fill="#1a2933" font-weight="bold">user_id</text>
+<text x="807.6" y="141.8" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="968.4" y="141.8" font-size="6" fill="#0d5966">PK</text>
+<text x="694.6" y="151.5" font-size="6.8" fill="#1a2933">role</text>
+<text x="807.6" y="151.5" font-size="6.8" fill="#6b808a">text</text>
+<text x="694.6" y="161.2" font-size="6.8" fill="#1a2933">granted_by</text>
+<text x="807.6" y="161.2" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="694.6" y="170.9" font-size="6.8" fill="#1a2933">granted_at</text>
+<text x="807.6" y="170.9" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1010.4" y="118" width="304.8" height="60.8" fill="#ffffff" stroke="#0d5966" stroke-width="0.8"/>
+<rect x="1010.4" y="118" width="304.8" height="17" fill="#dde8ea" stroke="#0d5966" stroke-width="0.8"/>
+<text x="1015.4" y="129.6" font-size="8" fill="#0d5966" font-weight="bold">staff_capabilities</text>
+<text x="1015.4" y="141.8" font-size="6.8" fill="#1a2933" font-weight="bold">user_id</text>
+<text x="1128.4" y="141.8" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1289.2" y="141.8" font-size="6" fill="#0d5966">PK</text>
+<text x="1015.4" y="151.5" font-size="6.8" fill="#1a2933" font-weight="bold">capability</text>
+<text x="1128.4" y="151.5" font-size="6.8" fill="#6b808a">text</text>
+<text x="1289.2" y="151.5" font-size="6" fill="#0d5966">PK</text>
+<text x="1015.4" y="161.2" font-size="6.8" fill="#1a2933">granted_by</text>
+<text x="1128.4" y="161.2" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="170.9" font-size="6.8" fill="#1a2933">granted_at</text>
+<text x="1128.4" y="170.9" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1331.2" y="118" width="304.8" height="99.6" fill="#ffffff" stroke="#0d5966" stroke-width="0.8"/>
+<rect x="1331.2" y="118" width="304.8" height="17" fill="#dde8ea" stroke="#0d5966" stroke-width="0.8"/>
+<text x="1336.2" y="129.6" font-size="8" fill="#0d5966" font-weight="bold">staff_role_audit</text>
+<text x="1336.2" y="141.8" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="1449.2" y="141.8" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1610" y="141.8" font-size="6" fill="#0d5966">PK</text>
+<text x="1336.2" y="151.5" font-size="6.8" fill="#1a2933">actor_id</text>
+<text x="1449.2" y="151.5" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1336.2" y="161.2" font-size="6.8" fill="#1a2933">target_user_id</text>
+<text x="1449.2" y="161.2" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1336.2" y="170.9" font-size="6.8" fill="#1a2933">action</text>
+<text x="1449.2" y="170.9" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="180.6" font-size="6.8" fill="#1a2933">role_before</text>
+<text x="1449.2" y="180.6" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="190.3" font-size="6.8" fill="#1a2933">role_after</text>
+<text x="1449.2" y="190.3" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="200" font-size="6.8" fill="#1a2933">capability</text>
+<text x="1449.2" y="200" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="209.7" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1449.2" y="209.7" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="48" y="290.833" width="304.8" height="70.5" fill="#ffffff" stroke="#1a8c5c" stroke-width="0.8"/>
+<rect x="48" y="290.833" width="304.8" height="17" fill="#dfefe8" stroke="#1a8c5c" stroke-width="0.8"/>
+<text x="53" y="302.433" font-size="8" fill="#1a8c5c" font-weight="bold">stations</text>
+<text x="53" y="314.633" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="166" y="314.633" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="326.8" y="314.633" font-size="6" fill="#1a8c5c">PK</text>
+<text x="53" y="324.333" font-size="6.8" fill="#1a2933">code</text>
+<text x="166" y="324.333" font-size="6.8" fill="#6b808a">text</text>
+<text x="326.8" y="324.333" font-size="6" fill="#6b808a">UQ</text>
+<text x="53" y="334.033" font-size="6.8" fill="#1a2933">name</text>
+<text x="166" y="334.033" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="343.733" font-size="6.8" fill="#1a2933">latitude</text>
+<text x="166" y="343.733" font-size="6.8" fill="#6b808a">numeric(9,6)</text>
+<text x="53" y="353.433" font-size="6.8" fill="#1a2933">longitude</text>
+<text x="166" y="353.433" font-size="6.8" fill="#6b808a">numeric(9,6)</text>
+<rect x="368.8" y="290.833" width="304.8" height="109.3" fill="#ffffff" stroke="#1a8c5c" stroke-width="0.8"/>
+<rect x="368.8" y="290.833" width="304.8" height="17" fill="#dfefe8" stroke="#1a8c5c" stroke-width="0.8"/>
+<text x="373.8" y="302.433" font-size="8" fill="#1a8c5c" font-weight="bold">trips</text>
+<text x="373.8" y="314.633" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="486.8" y="314.633" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="647.6" y="314.633" font-size="6" fill="#1a8c5c">PK</text>
+<text x="373.8" y="324.333" font-size="6.8" fill="#1a2933">train_name</text>
+<text x="486.8" y="324.333" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="334.033" font-size="6.8" fill="#1a2933">origin_station_id</text>
+<text x="486.8" y="334.033" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="343.733" font-size="6.8" fill="#1a2933">destination_station_id</text>
+<text x="486.8" y="343.733" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="353.433" font-size="6.8" fill="#1a2933">departure_at</text>
+<text x="486.8" y="353.433" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="363.133" font-size="6.8" fill="#1a2933">arrival_at</text>
+<text x="486.8" y="363.133" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="372.833" font-size="6.8" fill="#1a2933">fare_bdt</text>
+<text x="486.8" y="372.833" font-size="6.8" fill="#6b808a">integer</text>
+<text x="373.8" y="382.533" font-size="6.8" fill="#1a2933">active</text>
+<text x="486.8" y="382.533" font-size="6.8" fill="#6b808a">boolean</text>
+<text x="373.8" y="392.233" font-size="6.8" fill="#1a2933">demo_key</text>
+<text x="486.8" y="392.233" font-size="6.8" fill="#6b808a">text</text>
+<rect x="689.6" y="290.833" width="304.8" height="70.5" fill="#ffffff" stroke="#1a8c5c" stroke-width="0.8"/>
+<rect x="689.6" y="290.833" width="304.8" height="17" fill="#dfefe8" stroke="#1a8c5c" stroke-width="0.8"/>
+<text x="694.6" y="302.433" font-size="8" fill="#1a8c5c" font-weight="bold">trip_seats</text>
+<text x="694.6" y="314.633" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="807.6" y="314.633" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="968.4" y="314.633" font-size="6" fill="#1a8c5c">PK</text>
+<text x="694.6" y="324.333" font-size="6.8" fill="#1a2933">trip_id</text>
+<text x="807.6" y="324.333" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="694.6" y="334.033" font-size="6.8" fill="#1a2933">seat_code</text>
+<text x="807.6" y="334.033" font-size="6.8" fill="#6b808a">text</text>
+<text x="694.6" y="343.733" font-size="6.8" fill="#1a2933">booking_id</text>
+<text x="807.6" y="343.733" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="694.6" y="353.433" font-size="6.8" fill="#1a2933">demo_reserved</text>
+<text x="807.6" y="353.433" font-size="6.8" fill="#6b808a">boolean</text>
+<rect x="1010.4" y="290.833" width="304.8" height="109.3" fill="#ffffff" stroke="#1a8c5c" stroke-width="0.8"/>
+<rect x="1010.4" y="290.833" width="304.8" height="17" fill="#dfefe8" stroke="#1a8c5c" stroke-width="0.8"/>
+<text x="1015.4" y="302.433" font-size="8" fill="#1a8c5c" font-weight="bold">bookings</text>
+<text x="1015.4" y="314.633" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="1128.4" y="314.633" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1289.2" y="314.633" font-size="6" fill="#1a8c5c">PK</text>
+<text x="1015.4" y="324.333" font-size="6.8" fill="#1a2933">user_id</text>
+<text x="1128.4" y="324.333" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="334.033" font-size="6.8" fill="#1a2933">trip_id</text>
+<text x="1128.4" y="334.033" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="343.733" font-size="6.8" fill="#1a2933">request_id</text>
+<text x="1128.4" y="343.733" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="353.433" font-size="6.8" fill="#1a2933">request_fingerprint</text>
+<text x="1128.4" y="353.433" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="363.133" font-size="6.8" fill="#1a2933">status</text>
+<text x="1128.4" y="363.133" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="372.833" font-size="6.8" fill="#1a2933">total_fare_bdt</text>
+<text x="1128.4" y="372.833" font-size="6.8" fill="#6b808a">integer</text>
+<text x="1015.4" y="382.533" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1128.4" y="382.533" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1015.4" y="392.233" font-size="6.8" fill="#1a2933">cancelled_at</text>
+<text x="1128.4" y="392.233" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1331.2" y="290.833" width="304.8" height="60.8" fill="#ffffff" stroke="#1a8c5c" stroke-width="0.8"/>
+<rect x="1331.2" y="290.833" width="304.8" height="17" fill="#dfefe8" stroke="#1a8c5c" stroke-width="0.8"/>
+<text x="1336.2" y="302.433" font-size="8" fill="#1a8c5c" font-weight="bold">booking_passengers</text>
+<text x="1336.2" y="314.633" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="1449.2" y="314.633" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1610" y="314.633" font-size="6" fill="#1a8c5c">PK</text>
+<text x="1336.2" y="324.333" font-size="6.8" fill="#1a2933">booking_id</text>
+<text x="1449.2" y="324.333" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1336.2" y="334.033" font-size="6.8" fill="#1a2933">passenger_order</text>
+<text x="1449.2" y="334.033" font-size="6.8" fill="#6b808a">integer</text>
+<text x="1336.2" y="343.733" font-size="6.8" fill="#1a2933">passenger_name</text>
+<text x="1449.2" y="343.733" font-size="6.8" fill="#6b808a">text</text>
+<rect x="48" y="463.667" width="304.8" height="60.8" fill="#ffffff" stroke="#1a8c5c" stroke-width="0.8"/>
+<rect x="48" y="463.667" width="304.8" height="17" fill="#dfefe8" stroke="#1a8c5c" stroke-width="0.8"/>
+<text x="53" y="475.267" font-size="8" fill="#1a8c5c" font-weight="bold">booking_seats</text>
+<text x="53" y="487.467" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="166" y="487.467" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="326.8" y="487.467" font-size="6" fill="#1a8c5c">PK</text>
+<text x="53" y="497.167" font-size="6.8" fill="#1a2933">booking_id</text>
+<text x="166" y="497.167" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="53" y="506.867" font-size="6.8" fill="#1a2933">trip_seat_id</text>
+<text x="166" y="506.867" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="53" y="516.567" font-size="6.8" fill="#1a2933">passenger_id</text>
+<text x="166" y="516.567" font-size="6.8" fill="#6b808a">uuid</text>
+<rect x="368.8" y="463.667" width="304.8" height="109.3" fill="#ffffff" stroke="#2961b8" stroke-width="0.8"/>
+<rect x="368.8" y="463.667" width="304.8" height="17" fill="#e1e9f5" stroke="#2961b8" stroke-width="0.8"/>
+<text x="373.8" y="475.267" font-size="8" fill="#2961b8" font-weight="bold">posts</text>
+<text x="373.8" y="487.467" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="486.8" y="487.467" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="647.6" y="487.467" font-size="6" fill="#2961b8">PK</text>
+<text x="373.8" y="497.167" font-size="6.8" fill="#1a2933">user_id</text>
+<text x="486.8" y="497.167" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="506.867" font-size="6.8" fill="#1a2933">body</text>
+<text x="486.8" y="506.867" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="516.567" font-size="6.8" fill="#1a2933">image_path</text>
+<text x="486.8" y="516.567" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="526.267" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="486.8" y="526.267" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="535.967" font-size="6.8" fill="#1a2933">edited_at</text>
+<text x="486.8" y="535.967" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="545.667" font-size="6.8" fill="#1a2933">visibility</text>
+<text x="486.8" y="545.667" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="555.367" font-size="6.8" fill="#1a2933">moderated_at</text>
+<text x="486.8" y="555.367" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="565.067" font-size="6.8" fill="#1a2933">moderated_by</text>
+<text x="486.8" y="565.067" font-size="6.8" fill="#6b808a">uuid</text>
+<rect x="1010.4" y="463.667" width="304.8" height="119" fill="#ffffff" stroke="#2961b8" stroke-width="0.8"/>
+<rect x="1010.4" y="463.667" width="304.8" height="17" fill="#e1e9f5" stroke="#2961b8" stroke-width="0.8"/>
+<text x="1015.4" y="475.267" font-size="8" fill="#2961b8" font-weight="bold">post_comments</text>
+<text x="1015.4" y="487.467" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="1128.4" y="487.467" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1289.2" y="487.467" font-size="6" fill="#2961b8">PK</text>
+<text x="1015.4" y="497.167" font-size="6.8" fill="#1a2933">post_id</text>
+<text x="1128.4" y="497.167" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="506.867" font-size="6.8" fill="#1a2933">user_id</text>
+<text x="1128.4" y="506.867" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="516.567" font-size="6.8" fill="#1a2933">body</text>
+<text x="1128.4" y="516.567" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="526.267" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1128.4" y="526.267" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1015.4" y="535.967" font-size="6.8" fill="#1a2933">parent_comment_id</text>
+<text x="1128.4" y="535.967" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="545.667" font-size="6.8" fill="#1a2933">edited_at</text>
+<text x="1128.4" y="545.667" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1015.4" y="555.367" font-size="6.8" fill="#1a2933">visibility</text>
+<text x="1128.4" y="555.367" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="565.067" font-size="6.8" fill="#1a2933">moderated_at</text>
+<text x="1128.4" y="565.067" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1015.4" y="574.767" font-size="6.8" fill="#1a2933">moderated_by</text>
+<text x="1128.4" y="574.767" font-size="6.8" fill="#6b808a">uuid</text>
+<rect x="1331.2" y="463.667" width="304.8" height="60.8" fill="#ffffff" stroke="#2961b8" stroke-width="0.8"/>
+<rect x="1331.2" y="463.667" width="304.8" height="17" fill="#e1e9f5" stroke="#2961b8" stroke-width="0.8"/>
+<text x="1336.2" y="475.267" font-size="8" fill="#2961b8" font-weight="bold">post_reactions</text>
+<text x="1336.2" y="487.467" font-size="6.8" fill="#1a2933" font-weight="bold">post_id</text>
+<text x="1449.2" y="487.467" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1610" y="487.467" font-size="6" fill="#2961b8">PK</text>
+<text x="1336.2" y="497.167" font-size="6.8" fill="#1a2933" font-weight="bold">user_id</text>
+<text x="1449.2" y="497.167" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1610" y="497.167" font-size="6" fill="#2961b8">PK</text>
+<text x="1336.2" y="506.867" font-size="6.8" fill="#1a2933">reaction</text>
+<text x="1449.2" y="506.867" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="516.567" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1449.2" y="516.567" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="48" y="636.5" width="304.8" height="60.8" fill="#ffffff" stroke="#2961b8" stroke-width="0.8"/>
+<rect x="48" y="636.5" width="304.8" height="17" fill="#e1e9f5" stroke="#2961b8" stroke-width="0.8"/>
+<text x="53" y="648.1" font-size="8" fill="#2961b8" font-weight="bold">post_ratings</text>
+<text x="53" y="660.3" font-size="6.8" fill="#1a2933" font-weight="bold">post_id</text>
+<text x="166" y="660.3" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="326.8" y="660.3" font-size="6" fill="#2961b8">PK</text>
+<text x="53" y="670" font-size="6.8" fill="#1a2933" font-weight="bold">user_id</text>
+<text x="166" y="670" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="326.8" y="670" font-size="6" fill="#2961b8">PK</text>
+<text x="53" y="679.7" font-size="6.8" fill="#1a2933">stars</text>
+<text x="166" y="679.7" font-size="6.8" fill="#6b808a">integer</text>
+<text x="53" y="689.4" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="166" y="689.4" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="368.8" y="636.5" width="304.8" height="138.4" fill="#ffffff" stroke="#2961b8" stroke-width="0.8"/>
+<rect x="368.8" y="636.5" width="304.8" height="17" fill="#e1e9f5" stroke="#2961b8" stroke-width="0.8"/>
+<text x="373.8" y="648.1" font-size="8" fill="#2961b8" font-weight="bold">post_attachments</text>
+<text x="373.8" y="660.3" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="486.8" y="660.3" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="647.6" y="660.3" font-size="6" fill="#2961b8">PK</text>
+<text x="373.8" y="670" font-size="6.8" fill="#1a2933">post_id</text>
+<text x="486.8" y="670" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="679.7" font-size="6.8" fill="#1a2933">owner_id</text>
+<text x="486.8" y="679.7" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="689.4" font-size="6.8" fill="#1a2933">kind</text>
+<text x="486.8" y="689.4" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="699.1" font-size="6.8" fill="#1a2933">storage_path</text>
+<text x="486.8" y="699.1" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="708.8" font-size="6.8" fill="#1a2933">external_url</text>
+<text x="486.8" y="708.8" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="718.5" font-size="6.8" fill="#1a2933">mime_type</text>
+<text x="486.8" y="718.5" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="728.2" font-size="6.8" fill="#1a2933">original_filename</text>
+<text x="486.8" y="728.2" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="737.9" font-size="6.8" fill="#1a2933">file_size_bytes</text>
+<text x="486.8" y="737.9" font-size="6.8" fill="#6b808a">bigint</text>
+<text x="373.8" y="747.6" font-size="6.8" fill="#1a2933">display_order</text>
+<text x="486.8" y="747.6" font-size="6.8" fill="#6b808a">integer</text>
+<text x="373.8" y="757.3" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="486.8" y="757.3" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="767" font-size="6.8" fill="#1a2933">position</text>
+<text x="486.8" y="767" font-size="6.8" fill="#6b808a">integer</text>
+<rect x="689.6" y="636.5" width="304.8" height="51.1" fill="#ffffff" stroke="#2961b8" stroke-width="0.8"/>
+<rect x="689.6" y="636.5" width="304.8" height="17" fill="#e1e9f5" stroke="#2961b8" stroke-width="0.8"/>
+<text x="694.6" y="648.1" font-size="8" fill="#2961b8" font-weight="bold">post_hides</text>
+<text x="694.6" y="660.3" font-size="6.8" fill="#1a2933" font-weight="bold">user_id</text>
+<text x="807.6" y="660.3" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="968.4" y="660.3" font-size="6" fill="#2961b8">PK</text>
+<text x="694.6" y="670" font-size="6.8" fill="#1a2933" font-weight="bold">post_id</text>
+<text x="807.6" y="670" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="968.4" y="670" font-size="6" fill="#2961b8">PK</text>
+<text x="694.6" y="679.7" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="807.6" y="679.7" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1010.4" y="636.5" width="304.8" height="119" fill="#ffffff" stroke="#2961b8" stroke-width="0.8"/>
+<rect x="1010.4" y="636.5" width="304.8" height="17" fill="#e1e9f5" stroke="#2961b8" stroke-width="0.8"/>
+<text x="1015.4" y="648.1" font-size="8" fill="#2961b8" font-weight="bold">post_media_cleanup</text>
+<text x="1015.4" y="660.3" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="1128.4" y="660.3" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1289.2" y="660.3" font-size="6" fill="#2961b8">PK</text>
+<text x="1015.4" y="670" font-size="6.8" fill="#1a2933">owner_id</text>
+<text x="1128.4" y="670" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="679.7" font-size="6.8" fill="#1a2933">post_id</text>
+<text x="1128.4" y="679.7" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="689.4" font-size="6.8" fill="#1a2933">storage_path</text>
+<text x="1128.4" y="689.4" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="699.1" font-size="6.8" fill="#1a2933">bucket</text>
+<text x="1128.4" y="699.1" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="708.8" font-size="6.8" fill="#1a2933">status</text>
+<text x="1128.4" y="708.8" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="718.5" font-size="6.8" fill="#1a2933">attempts</text>
+<text x="1128.4" y="718.5" font-size="6.8" fill="#6b808a">integer</text>
+<text x="1015.4" y="728.2" font-size="6.8" fill="#1a2933">last_error</text>
+<text x="1128.4" y="728.2" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="737.9" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1128.4" y="737.9" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1015.4" y="747.6" font-size="6.8" fill="#1a2933">updated_at</text>
+<text x="1128.4" y="747.6" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1331.2" y="636.5" width="304.8" height="89.9" fill="#ffffff" stroke="#cc6b1a" stroke-width="0.8"/>
+<rect x="1331.2" y="636.5" width="304.8" height="17" fill="#f8eadf" stroke="#cc6b1a" stroke-width="0.8"/>
+<text x="1336.2" y="648.1" font-size="8" fill="#cc6b1a" font-weight="bold">moderation_cases</text>
+<text x="1336.2" y="660.3" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="1449.2" y="660.3" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1610" y="660.3" font-size="6" fill="#cc6b1a">PK</text>
+<text x="1336.2" y="670" font-size="6.8" fill="#1a2933">target_type</text>
+<text x="1449.2" y="670" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="679.7" font-size="6.8" fill="#1a2933">target_id</text>
+<text x="1449.2" y="679.7" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1336.2" y="689.4" font-size="6.8" fill="#1a2933">status</text>
+<text x="1449.2" y="689.4" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="699.1" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1449.2" y="699.1" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1336.2" y="708.8" font-size="6.8" fill="#1a2933">updated_at</text>
+<text x="1449.2" y="708.8" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1336.2" y="718.5" font-size="6.8" fill="#1a2933">last_report_at</text>
+<text x="1449.2" y="718.5" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="48" y="809.333" width="304.8" height="109.3" fill="#ffffff" stroke="#cc6b1a" stroke-width="0.8"/>
+<rect x="48" y="809.333" width="304.8" height="17" fill="#f8eadf" stroke="#cc6b1a" stroke-width="0.8"/>
+<text x="53" y="820.933" font-size="8" fill="#cc6b1a" font-weight="bold">moderation_reports</text>
+<text x="53" y="833.133" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="166" y="833.133" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="326.8" y="833.133" font-size="6" fill="#cc6b1a">PK</text>
+<text x="53" y="842.833" font-size="6.8" fill="#1a2933">case_id</text>
+<text x="166" y="842.833" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="53" y="852.533" font-size="6.8" fill="#1a2933">reporter_id</text>
+<text x="166" y="852.533" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="53" y="862.233" font-size="6.8" fill="#1a2933">target_type</text>
+<text x="166" y="862.233" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="871.933" font-size="6.8" fill="#1a2933">target_id</text>
+<text x="166" y="871.933" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="53" y="881.633" font-size="6.8" fill="#1a2933">reason</text>
+<text x="166" y="881.633" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="891.333" font-size="6.8" fill="#1a2933">details</text>
+<text x="166" y="891.333" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="901.033" font-size="6.8" fill="#1a2933">state</text>
+<text x="166" y="901.033" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="910.733" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="166" y="910.733" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="368.8" y="809.333" width="304.8" height="128.7" fill="#ffffff" stroke="#cc6b1a" stroke-width="0.8"/>
+<rect x="368.8" y="809.333" width="304.8" height="17" fill="#f8eadf" stroke="#cc6b1a" stroke-width="0.8"/>
+<text x="373.8" y="820.933" font-size="8" fill="#cc6b1a" font-weight="bold">moderation_actions</text>
+<text x="373.8" y="833.133" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="486.8" y="833.133" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="647.6" y="833.133" font-size="6" fill="#cc6b1a">PK</text>
+<text x="373.8" y="842.833" font-size="6.8" fill="#1a2933">case_id</text>
+<text x="486.8" y="842.833" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="852.533" font-size="6.8" fill="#1a2933">actor_id</text>
+<text x="486.8" y="852.533" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="862.233" font-size="6.8" fill="#1a2933">action</text>
+<text x="486.8" y="862.233" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="871.933" font-size="6.8" fill="#1a2933">target_type</text>
+<text x="486.8" y="871.933" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="881.633" font-size="6.8" fill="#1a2933">target_id</text>
+<text x="486.8" y="881.633" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="891.333" font-size="6.8" fill="#1a2933">reason_code</text>
+<text x="486.8" y="891.333" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="901.033" font-size="6.8" fill="#1a2933">note</text>
+<text x="486.8" y="901.033" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="910.733" font-size="6.8" fill="#1a2933">before_state</text>
+<text x="486.8" y="910.733" font-size="6.8" fill="#6b808a">jsonb</text>
+<text x="373.8" y="920.433" font-size="6.8" fill="#1a2933">after_state</text>
+<text x="486.8" y="920.433" font-size="6.8" fill="#6b808a">jsonb</text>
+<text x="373.8" y="930.133" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="486.8" y="930.133" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="689.6" y="809.333" width="304.8" height="89.9" fill="#ffffff" stroke="#cc6b1a" stroke-width="0.8"/>
+<rect x="689.6" y="809.333" width="304.8" height="17" fill="#f8eadf" stroke="#cc6b1a" stroke-width="0.8"/>
+<text x="694.6" y="820.933" font-size="8" fill="#cc6b1a" font-weight="bold">post_reports</text>
+<text x="694.6" y="833.133" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="807.6" y="833.133" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="968.4" y="833.133" font-size="6" fill="#cc6b1a">PK</text>
+<text x="694.6" y="842.833" font-size="6.8" fill="#1a2933">post_id</text>
+<text x="807.6" y="842.833" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="694.6" y="852.533" font-size="6.8" fill="#1a2933">reporter_id</text>
+<text x="807.6" y="852.533" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="694.6" y="862.233" font-size="6.8" fill="#1a2933">reason</text>
+<text x="807.6" y="862.233" font-size="6.8" fill="#6b808a">text</text>
+<text x="694.6" y="871.933" font-size="6.8" fill="#1a2933">details</text>
+<text x="807.6" y="871.933" font-size="6.8" fill="#6b808a">text</text>
+<text x="694.6" y="881.633" font-size="6.8" fill="#1a2933">status</text>
+<text x="807.6" y="881.633" font-size="6.8" fill="#6b808a">text</text>
+<text x="694.6" y="891.333" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="807.6" y="891.333" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1010.4" y="809.333" width="304.8" height="89.9" fill="#ffffff" stroke="#cc6b1a" stroke-width="0.8"/>
+<rect x="1010.4" y="809.333" width="304.8" height="17" fill="#f8eadf" stroke="#cc6b1a" stroke-width="0.8"/>
+<text x="1015.4" y="820.933" font-size="8" fill="#cc6b1a" font-weight="bold">user_reports</text>
+<text x="1015.4" y="833.133" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="1128.4" y="833.133" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1289.2" y="833.133" font-size="6" fill="#cc6b1a">PK</text>
+<text x="1015.4" y="842.833" font-size="6.8" fill="#1a2933">reported_user_id</text>
+<text x="1128.4" y="842.833" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="852.533" font-size="6.8" fill="#1a2933">reporter_id</text>
+<text x="1128.4" y="852.533" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="862.233" font-size="6.8" fill="#1a2933">reason</text>
+<text x="1128.4" y="862.233" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="871.933" font-size="6.8" fill="#1a2933">details</text>
+<text x="1128.4" y="871.933" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="881.633" font-size="6.8" fill="#1a2933">status</text>
+<text x="1128.4" y="881.633" font-size="6.8" fill="#6b808a">text</text>
+<text x="1015.4" y="891.333" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1128.4" y="891.333" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1331.2" y="809.333" width="304.8" height="51.1" fill="#ffffff" stroke="#cc6b1a" stroke-width="0.8"/>
+<rect x="1331.2" y="809.333" width="304.8" height="17" fill="#f8eadf" stroke="#cc6b1a" stroke-width="0.8"/>
+<text x="1336.2" y="820.933" font-size="8" fill="#cc6b1a" font-weight="bold">user_blocks</text>
+<text x="1336.2" y="833.133" font-size="6.8" fill="#1a2933" font-weight="bold">blocker_id</text>
+<text x="1449.2" y="833.133" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1610" y="833.133" font-size="6" fill="#cc6b1a">PK</text>
+<text x="1336.2" y="842.833" font-size="6.8" fill="#1a2933" font-weight="bold">blocked_id</text>
+<text x="1449.2" y="842.833" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1610" y="842.833" font-size="6" fill="#cc6b1a">PK</text>
+<text x="1336.2" y="852.533" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="1449.2" y="852.533" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="48" y="982.167" width="304.8" height="99.6" fill="#ffffff" stroke="#cc6b1a" stroke-width="0.8"/>
+<rect x="48" y="982.167" width="304.8" height="17" fill="#f8eadf" stroke="#cc6b1a" stroke-width="0.8"/>
+<text x="53" y="993.767" font-size="8" fill="#cc6b1a" font-weight="bold">user_sanctions</text>
+<text x="53" y="1005.967" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="166" y="1005.967" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="326.8" y="1005.967" font-size="6" fill="#cc6b1a">PK</text>
+<text x="53" y="1015.667" font-size="6.8" fill="#1a2933">user_id</text>
+<text x="166" y="1015.667" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="53" y="1025.367" font-size="6.8" fill="#1a2933">kind</text>
+<text x="166" y="1025.367" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="1035.067" font-size="6.8" fill="#1a2933">reason_code</text>
+<text x="166" y="1035.067" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="1044.767" font-size="6.8" fill="#1a2933">note</text>
+<text x="166" y="1044.767" font-size="6.8" fill="#6b808a">text</text>
+<text x="53" y="1054.467" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="166" y="1054.467" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="53" y="1064.167" font-size="6.8" fill="#1a2933">expires_at</text>
+<text x="166" y="1064.167" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="53" y="1073.867" font-size="6.8" fill="#1a2933">issued_by</text>
+<text x="166" y="1073.867" font-size="6.8" fill="#6b808a">uuid</text>
+<rect x="368.8" y="982.167" width="304.8" height="167.5" fill="#ffffff" stroke="#7a47a8" stroke-width="0.8"/>
+<rect x="368.8" y="982.167" width="304.8" height="17" fill="#ece5f3" stroke="#7a47a8" stroke-width="0.8"/>
+<text x="373.8" y="993.767" font-size="8" fill="#7a47a8" font-weight="bold">phone_verifications</text>
+<text x="373.8" y="1005.967" font-size="6.8" fill="#1a2933" font-weight="bold">id</text>
+<text x="486.8" y="1005.967" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="647.6" y="1005.967" font-size="6" fill="#7a47a8">PK</text>
+<text x="373.8" y="1015.667" font-size="6.8" fill="#1a2933">user_id</text>
+<text x="486.8" y="1015.667" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="373.8" y="1025.367" font-size="6.8" fill="#1a2933">token_hash</text>
+<text x="486.8" y="1025.367" font-size="6.8" fill="#6b808a">text</text>
+<text x="647.6" y="1025.367" font-size="6" fill="#6b808a">UQ</text>
+<text x="373.8" y="1035.067" font-size="6.8" fill="#1a2933">status</text>
+<text x="486.8" y="1035.067" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="1044.767" font-size="6.8" fill="#1a2933">method</text>
+<text x="486.8" y="1044.767" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="1054.467" font-size="6.8" fill="#1a2933">telegram_user_id</text>
+<text x="486.8" y="1054.467" font-size="6.8" fill="#6b808a">bigint</text>
+<text x="373.8" y="1064.167" font-size="6.8" fill="#1a2933">phone_e164</text>
+<text x="486.8" y="1064.167" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="1073.867" font-size="6.8" fill="#1a2933">phone_masked</text>
+<text x="486.8" y="1073.867" font-size="6.8" fill="#6b808a">text</text>
+<text x="373.8" y="1083.567" font-size="6.8" fill="#1a2933">created_at</text>
+<text x="486.8" y="1083.567" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="1093.267" font-size="6.8" fill="#1a2933">expires_at</text>
+<text x="486.8" y="1093.267" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="1102.967" font-size="6.8" fill="#1a2933">bound_at</text>
+<text x="486.8" y="1102.967" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="1112.667" font-size="6.8" fill="#1a2933">verified_at</text>
+<text x="486.8" y="1112.667" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="1122.367" font-size="6.8" fill="#1a2933">consumed_at</text>
+<text x="486.8" y="1122.367" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="1132.067" font-size="6.8" fill="#1a2933">cancelled_at</text>
+<text x="486.8" y="1132.067" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="373.8" y="1141.767" font-size="6.8" fill="#1a2933">verification_update_id</text>
+<text x="486.8" y="1141.767" font-size="6.8" fill="#6b808a">bigint</text>
+<rect x="689.6" y="982.167" width="304.8" height="80.2" fill="#ffffff" stroke="#7a47a8" stroke-width="0.8"/>
+<rect x="689.6" y="982.167" width="304.8" height="17" fill="#ece5f3" stroke="#7a47a8" stroke-width="0.8"/>
+<text x="694.6" y="993.767" font-size="8" fill="#7a47a8" font-weight="bold">telegram_webhook_updates</text>
+<text x="694.6" y="1005.967" font-size="6.8" fill="#1a2933" font-weight="bold">update_id</text>
+<text x="807.6" y="1005.967" font-size="6.8" fill="#6b808a">bigint</text>
+<text x="968.4" y="1005.967" font-size="6" fill="#7a47a8">PK</text>
+<text x="694.6" y="1015.667" font-size="6.8" fill="#1a2933">received_at</text>
+<text x="807.6" y="1015.667" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="694.6" y="1025.367" font-size="6.8" fill="#1a2933">state</text>
+<text x="807.6" y="1025.367" font-size="6.8" fill="#6b808a">text</text>
+<text x="694.6" y="1035.067" font-size="6.8" fill="#1a2933">claim_id</text>
+<text x="807.6" y="1035.067" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="694.6" y="1044.767" font-size="6.8" fill="#1a2933">lease_expires_at</text>
+<text x="807.6" y="1044.767" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="694.6" y="1054.467" font-size="6.8" fill="#1a2933">completed_at</text>
+<text x="807.6" y="1054.467" font-size="6.8" fill="#6b808a">timestamptz</text>
+<rect x="1010.4" y="982.167" width="304.8" height="80.2" fill="#ffffff" stroke="#6b707a" stroke-width="0.8" stroke-dasharray="3 2"/>
+<rect x="1010.4" y="982.167" width="304.8" height="17" fill="#eaebec" stroke="#6b707a" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="1015.4" y="993.767" font-size="8" fill="#6b707a" font-weight="bold">public_post_stats  (view)</text>
+<text x="1015.4" y="1005.967" font-size="6.8" fill="#1a2933">post_id</text>
+<text x="1128.4" y="1005.967" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1015.4" y="1015.667" font-size="6.8" fill="#1a2933">like_count</text>
+<text x="1128.4" y="1015.667" font-size="6.8" fill="#6b808a">bigint</text>
+<text x="1015.4" y="1025.367" font-size="6.8" fill="#1a2933">dislike_count</text>
+<text x="1128.4" y="1025.367" font-size="6.8" fill="#6b808a">bigint</text>
+<text x="1015.4" y="1035.067" font-size="6.8" fill="#1a2933">rating_count</text>
+<text x="1128.4" y="1035.067" font-size="6.8" fill="#6b808a">bigint</text>
+<text x="1015.4" y="1044.767" font-size="6.8" fill="#1a2933">rating_average</text>
+<text x="1128.4" y="1044.767" font-size="6.8" fill="#6b808a">numeric</text>
+<text x="1015.4" y="1054.467" font-size="6.8" fill="#1a2933">comment_count</text>
+<text x="1128.4" y="1054.467" font-size="6.8" fill="#6b808a">bigint</text>
+<rect x="1331.2" y="982.167" width="304.8" height="70.5" fill="#ffffff" stroke="#6b707a" stroke-width="0.8" stroke-dasharray="3 2"/>
+<rect x="1331.2" y="982.167" width="304.8" height="17" fill="#eaebec" stroke="#6b707a" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="1336.2" y="993.767" font-size="8" fill="#6b707a" font-weight="bold">public_profile_cards  (view)</text>
+<text x="1336.2" y="1005.967" font-size="6.8" fill="#1a2933">id</text>
+<text x="1449.2" y="1005.967" font-size="6.8" fill="#6b808a">uuid</text>
+<text x="1336.2" y="1015.667" font-size="6.8" fill="#1a2933">username</text>
+<text x="1449.2" y="1015.667" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="1025.367" font-size="6.8" fill="#1a2933">display_name</text>
+<text x="1449.2" y="1025.367" font-size="6.8" fill="#6b808a">text</text>
+<text x="1336.2" y="1035.067" font-size="6.8" fill="#1a2933">joined_at</text>
+<text x="1449.2" y="1035.067" font-size="6.8" fill="#6b808a">timestamptz</text>
+<text x="1336.2" y="1044.767" font-size="6.8" fill="#1a2933">post_count</text>
+<text x="1449.2" y="1044.767" font-size="6.8" fill="#6b808a">bigint</text>
+<text x="40" y="1169" font-size="6.8" fill="#6b808a">DEMONSTRATION ONLY - no real fares, payments or availability. Generated by scripts/generate_erd.py from the live catalog; edit the script, not this PDF. Page 1 of 2.</text>
+</svg>
