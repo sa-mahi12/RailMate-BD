@@ -46,6 +46,9 @@ class ProfileScreen extends StatelessWidget {
   /// a demo never depends on having credentials.
   final VoidCallback? onOpenCourseGuide;
 
+  /// Opens sign-in from the signed-out profile; null in previews/tests.
+  final VoidCallback? onSignIn;
+
   /// Route name for guard-friendly navigation (wired by F16).
   static const String routeName = '/profile';
 
@@ -59,6 +62,7 @@ class ProfileScreen extends StatelessWidget {
     this.onOpenStaffAdmin,
     this.onOpenHiddenPosts,
     this.onOpenCourseGuide,
+    this.onSignIn,
   });
 
   void _openKeySetup(BuildContext context) {
@@ -84,10 +88,12 @@ class ProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: <Widget>[
-                    const EmptyState(
+                    EmptyState(
                       icon: Icons.account_circle_outlined,
                       title: 'Not signed in',
                       message: 'Sign in to see your profile.',
+                      actionLabel: onSignIn == null ? null : 'Sign in',
+                      onAction: onSignIn,
                     ),
                     if (onOpenCourseGuide != null) ...<Widget>[
                       const SizedBox(height: 16),

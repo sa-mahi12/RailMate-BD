@@ -370,8 +370,9 @@
     Object.keys(STATIONS).forEach(function (code) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = code;
+      btn.textContent = STATIONS[code].name;
       btn.setAttribute('data-code', code);
+      btn.setAttribute('aria-label', STATIONS[code].name + ' (' + code + ')');
       btn.setAttribute('aria-pressed', code === currentCode ? 'true' : 'false');
       btn.addEventListener('click', function () { showStation(code); });
       picker.appendChild(btn);

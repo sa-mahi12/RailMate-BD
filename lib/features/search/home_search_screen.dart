@@ -479,7 +479,8 @@ class _HomeSearchScreenState extends State<HomeSearchScreen> {
               children: <Widget>[
                 Text('Station Guide', style: AppTypography.cardTitle),
                 Text(
-                  'Explore railway stations with maps, photos and helpful info.',
+                  'Explore railway stations with a map, a train video and '
+                  'quick facts.',
                   style: AppTypography.metadata,
                 ),
               ],

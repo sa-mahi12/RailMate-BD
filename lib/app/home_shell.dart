@@ -1472,6 +1472,9 @@ class _HomeShellState extends State<HomeShell> {
                   auth: widget.dependencies.auth,
                   telegram: widget.dependencies.telegramVerification,
                   onOpenCourseGuide: _openCourseGuide,
+                  onSignIn: uid == null
+                      ? () => _keys[3].currentState?.pushNamed(AppRoutes.login)
+                      : null,
                   onOpenMyReports: moderation == null
                       ? null
                       : () {

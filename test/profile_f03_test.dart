@@ -136,6 +136,29 @@ void main() {
     expect(find.textContaining('Not signed in'), findsOneWidget);
   });
 
+  testWidgets('signed-out profile offers a real sign-in action', (
+    WidgetTester tester,
+  ) async {
+    final _ProfileFakeClient fake = _ProfileFakeClient();
+    final AuthState auth = await _signedIn(fake);
+    addTearDown(() {
+      auth.unsubFromAuth();
+      auth.dispose();
+    });
+    await auth.signOut();
+
+    int taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(auth: auth, onSignIn: () => taps++),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sign in'));
+    expect(taps, 1);
+  });
+
   testWidgets('AI key setup link navigates to AppRoutes.keySetup', (
     WidgetTester tester,
   ) async {

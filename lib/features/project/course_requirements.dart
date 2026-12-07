@@ -103,7 +103,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     howMet:
         'The sign-up form asks the usernames table as you type and shows '
         'available / taken before you submit.',
-    whereToLook: 'Profile → Sign up → Username field.',
+    whereToLook:
+        'Bookings → Sign in → Create account → Username field (it answers as '
+        'you type).',
     status: RequirementStatus.inApp,
   ),
   CourseRequirement(
@@ -126,8 +128,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     title: 'Multiple fields and dropdowns',
     asked: 'Manipulate multiple text boxes and multiple dropdown lists.',
     howMet:
-        'Passenger details is a real form: name, phone, email text fields '
-        'plus passenger-type and seat dropdowns, each validated.',
+        'Home search is two station dropdowns plus a date picker; Passenger '
+        'details adds name, mobile and email text fields and a passenger-type '
+        'dropdown, all validated.',
     whereToLook: 'Search → pick a trip → select seat → Passenger details.',
     status: RequirementStatus.inApp,
     demoKey: 'search',
@@ -215,8 +218,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     title: 'File upload + cloud storage',
     asked: 'Image/file upload with display, stored in cloud storage.',
     howMet:
-        'Photos, video, documents and links upload to Supabase Storage, get a '
-        'row in post_attachments, and display back from their stored object URL.',
+        'Photos, video and documents upload to Supabase Storage and get a row '
+        'in post_attachments; a link is stored as a validated URL row and '
+        'displayed back from its stored object URL or allowlisted provider.',
     whereToLook: 'Journey Board → create post → Photos / Video / Document.',
     status: RequirementStatus.inApp,
     demoKey: 'board',
@@ -263,8 +267,8 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     title: 'Modern workflow tools',
     asked: 'Git, Gulp.js, Webpack/Vite or SVN.',
     howMet:
-        'Git with a single protected main branch, reviewed commits and CI on '
-        'every push; no build-tool chain is needed for a Flutter app.',
+        'Git with a single main branch, reviewed exact-path commits, and CI '
+        'on every push to main; no build-tool chain is needed for Flutter.',
     whereToLook: 'GitHub repository history and Actions runs.',
     status: RequirementStatus.inApp,
   ),
@@ -296,7 +300,8 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     asked: 'Crystal Report.',
     howMet:
         'Substituted with an in-app generated PDF: the demo e-ticket is built '
-        'with the pdf package and can be shared or printed.',
+        'with the pdf package and shared through the OS share sheet (which can '
+        'print it).',
     whereToLook: 'Bookings → open a booking → E-ticket → Download PDF.',
     status: RequirementStatus.substituted,
     note:
