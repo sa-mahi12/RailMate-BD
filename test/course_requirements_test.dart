@@ -157,5 +157,27 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('What was asked'.toUpperCase()), findsOneWidget);
     });
+
+    testWidgets('repository rows say so instead of offering a dead button', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(home: RequirementsScreen(onOpenDemo: (_) {})),
+      );
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'In the repo'));
+      await tester.pumpAndSettle();
+
+      final Finder sassRow = find.text('Sass or Tailwind');
+      await tester.scrollUntilVisible(sassRow, 300);
+      await tester.tap(sassRow);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('this one lives in the repository'),
+        findsOneWidget,
+      );
+      expect(find.text('Show me'), findsNothing);
+    });
   });
 }

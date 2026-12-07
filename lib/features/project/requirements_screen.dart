@@ -217,7 +217,7 @@ class _RequirementCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Container(
-                width: 30,
+                width: 44,
                 height: 30,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
@@ -225,9 +225,9 @@ class _RequirementCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  requirement.number.toString().padLeft(2, '0'),
+                  requirement.id,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: _teal,
                   ),
@@ -308,6 +308,14 @@ class _RequirementCard extends StatelessWidget {
                   icon: const Icon(Icons.arrow_forward, size: 18),
                   label: const Text('Show me'),
                 ),
+              ),
+            ] else if (requirement.status ==
+                RequirementStatus.repository) ...<Widget>[
+              const SizedBox(height: 8),
+              const Text(
+                'Nothing to tap: this one lives in the repository. The '
+                '"Where to look" line above names it.',
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF5B6B73)),
               ),
             ],
           ],

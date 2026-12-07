@@ -52,7 +52,7 @@ class CourseRequirementsEntryCard extends StatelessWidget {
                     Text('Course requirements', style: AppTypography.cardTitle),
                     const SizedBox(height: 2),
                     Text(
-                      'All 24 required features, and where to tap for each one',
+                      'All 24 required features, and where to find each one',
                       style: AppTypography.metadata,
                     ),
                   ],
