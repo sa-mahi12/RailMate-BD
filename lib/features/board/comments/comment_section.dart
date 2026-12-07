@@ -636,7 +636,8 @@ class _CommentRow extends StatelessWidget {
             radius: avatarRadius,
             backgroundColor: const Color(0xFF0E5A66).withValues(alpha: 0.12),
             child: Text(
-              mine ? 'Y' : 'T',
+              // Real author initial instead of a placeholder letter.
+              _avatarInitial(name),
               style: TextStyle(
                 fontSize: isReply ? 9 : 11,
                 fontWeight: FontWeight.bold,
@@ -772,10 +773,11 @@ class _CommentRow extends StatelessWidget {
     required VoidCallback? onPressed,
   }) => IconButton(
     tooltip: tooltip,
-    visualDensity: VisualDensity.compact,
     padding: EdgeInsets.zero,
-    constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-    iconSize: 17,
+    // 44dp keeps the row readable while giving a real tap target; the old
+    // 30x30 box was below the accessibility minimum.
+    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+    iconSize: 18,
     color: Colors.grey,
     onPressed: onPressed,
     icon: Icon(icon),
@@ -977,4 +979,11 @@ class _Composer extends StatelessWidget {
       ],
     );
   }
+}
+
+/// First character of the author name, upper-cased, for the avatar initial.
+String _avatarInitial(String name) {
+  final String trimmed = name.trim();
+  if (trimmed.isEmpty) return '?';
+  return String.fromCharCode(trimmed.runes.first).toUpperCase();
 }

@@ -215,6 +215,25 @@ class PostComposeState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Clears the create-mode draft after a successful publish.
+  ///
+  /// Without this the route that owns the state can be reopened (or revealed
+  /// after a pop) still holding the just-published text, which reads as "the
+  /// post did not go through". Edit mode is untouched.
+  void resetForNewPost() {
+    _body = '';
+    bodyError = null;
+    errorMessage = null;
+    createdPost = null;
+    reservedImagePath = null;
+    imageLinkError = null;
+    attachments.clear();
+    _attachmentSeq = 0;
+    submitting = false;
+    media.clear();
+    notifyListeners();
+  }
+
   /// Forwards picked bytes to [media] as a local preview.
   void attachImageBytes(List<int> data) => media.attach(data);
 

@@ -39,6 +39,11 @@ class _GuideWebViewScreenState extends State<GuideWebViewScreen> {
   /// (motion matrix: "WebView | loaded | opacity | 220 ms | reduced: instant").
   bool _pageLoaded = false;
 
+  /// Turns on a "still loading" hint when the page takes noticeably long, so
+  /// the screen is never an unexplained blank rectangle.
+  bool _slow = false;
+  Timer? _slowTimer;
+
   @override
   void initState() {
     super.initState();
@@ -62,7 +67,13 @@ class _GuideWebViewScreenState extends State<GuideWebViewScreen> {
             );
             // The Flutter wrapper and the page must stay visually consistent,
             // so the WebView is only revealed once the page has painted.
-            if (mounted) setState(() => _pageLoaded = true);
+            _slowTimer?.cancel();
+            if (mounted) {
+              setState(() {
+                _pageLoaded = true;
+                _slow = false;
+              });
+            }
           },
           onWebResourceError: (WebResourceError error) {
             // Main-frame failures (e.g. asset missing) degrade to the
@@ -86,6 +97,16 @@ class _GuideWebViewScreenState extends State<GuideWebViewScreen> {
       unawaited(platform.setMediaPlaybackRequiresUserGesture(false));
     }
     _loadGuide();
+    // A hung/slow page must not look like a blank screen forever.
+    _slowTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted && !_pageLoaded) setState(() => _slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadGuide() async {
@@ -124,14 +145,56 @@ class _GuideWebViewScreenState extends State<GuideWebViewScreen> {
       ),
       body: _loadFailed
           ? _buildOffline(context)
-          : AnimatedOpacity(
-              // Held at zero opacity until the page reports it finished, so
-              // the reader never sees a half-painted page; instant when
-              // reduced motion is on.
-              opacity: _pageLoaded ? 1.0 : 0.0,
-              duration: reduced ? Duration.zero : AppMotion.standard,
-              curve: AppMotion.enter,
-              child: webView,
+          : Stack(
+              children: <Widget>[
+                AnimatedOpacity(
+                  // Held at zero opacity until the page reports it finished,
+                  // so the reader never sees a half-painted page; instant when
+                  // reduced motion is on.
+                  opacity: _pageLoaded ? 1.0 : 0.0,
+                  duration: reduced ? Duration.zero : AppMotion.standard,
+                  curve: AppMotion.enter,
+                  child: webView,
+                ),
+                if (!_pageLoaded)
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: const Color(0xFFF4F7F9),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: Color(0xFF0E5A66),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 32,
+                              ),
+                              child: Text(
+                                _slow
+                                    ? 'Still loading the guide…\nThis can take '
+                                          'a moment on a slow connection.'
+                                    : 'Loading the interactive guide…',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF5B6B73),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
     );
   }

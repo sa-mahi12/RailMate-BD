@@ -181,6 +181,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           icon: Icons.mail_outline,
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
+                          autofillHints: const <String>[AutofillHints.email],
+                          textInputAction: TextInputAction.next,
                         ),
                         const SizedBox(height: 16),
                         AuthField(
@@ -189,6 +191,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           icon: Icons.lock_outline,
                           controller: _password,
                           obscureText: _obscure,
+                          autofillHints: const <String>[AutofillHints.password],
+                          textInputAction: TextInputAction.done,
                           suffix: IconButton(
                             icon: Icon(
                               _obscure

@@ -254,7 +254,9 @@ abstract final class AppRoutes {
       case boardCompose:
         final args = settings.arguments;
         final userId = args is BoardComposeRouteArgs ? args.userId : null;
-        return MaterialPageRoute<void>(
+        // Returns `true` when a post was published, so the feed can refresh
+        // and confirm without depending on realtime delivery.
+        return MaterialPageRoute<bool>(
           settings: settings,
           builder: (_) =>
               BoardComposeHost(userId: userId, dependencies: dependencies),

@@ -37,7 +37,8 @@ class MyPostsScreen extends StatefulWidget {
   final void Function(Post post)? onOpenPost;
 
   /// Opens the edit composer prefilled with [Post]. Null hides the action.
-  final void Function(Post post)? onEditPost;
+  /// Opens the editor for [post]; awaited so the list can refresh afterwards.
+  final Future<void> Function(Post post)? onEditPost;
 
   /// Clipboard write. Null hides "Copy link" (no silent no-op).
   final Future<bool> Function(String text)? copyText;
@@ -323,7 +324,12 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                 IconButton(
                   tooltip: 'Edit post',
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => widget.onEditPost!(post),
+                  onPressed: () async {
+                    await widget.onEditPost!(post);
+                    // The editor pops after saving; reconcile from the server
+                    // so the row does not keep showing the old body.
+                    if (mounted) await _state.refresh();
+                  },
                   icon: const Icon(Icons.edit_outlined, size: 18),
                 ),
               if (widget.copyText != null)

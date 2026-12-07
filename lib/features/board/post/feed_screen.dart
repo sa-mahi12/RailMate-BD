@@ -196,7 +196,12 @@ class BoardFeedScreen extends StatelessWidget {
               FadeSlideIn(
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(16, 48, 16, 20),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    MediaQuery.paddingOf(context).top + 12,
+                    16,
+                    20,
+                  ),
                   decoration: const BoxDecoration(
                     color: Color(0xFF0E5A66),
                     borderRadius: BorderRadius.vertical(
@@ -266,25 +271,36 @@ class BoardFeedScreen extends StatelessWidget {
       );
     }
     if (feed.isEmpty) {
-      return const Center(
+      return Center(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: EmptyState(
             icon: Icons.forum_outlined,
             title: 'No posts yet',
             message: 'Be the first to share a journey tip.',
+            actionLabel: onCompose == null ? null : 'Write the first post',
+            onAction: onCompose,
           ),
         ),
       );
     }
+    // A failed refresh keeps the rows it already has; say so instead of
+    // silently showing stale content.
+    final bool showErrorBanner =
+        feed.status == PostFeedStatus.error && feed.posts.isNotEmpty;
     return RefreshIndicator(
       onRefresh: feed.refresh,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: feed.posts.length + (_showTrailer ? 1 : 0),
+        itemCount:
+            feed.posts.length +
+            (_showTrailer ? 1 : 0) +
+            (showErrorBanner ? 1 : 0),
         itemBuilder: (context, i) {
-          if (i >= feed.posts.length) return _trailer();
-          final post = feed.posts[i];
+          if (showErrorBanner && i == 0) return _staleBanner();
+          final int index = showErrorBanner ? i - 1 : i;
+          if (index >= feed.posts.length) return _trailer();
+          final post = feed.posts[index];
           return FadeSlideIn(
             // Staggered entrance, 40 ms step, per the V4 motion matrix.
             delay: Duration(milliseconds: 40 * i.clamp(0, 6)),
@@ -335,6 +351,28 @@ class BoardFeedScreen extends StatelessWidget {
   /// Honest pagination trailer: a spinner while a page is in flight, the
   /// genuine page error with Retry on failure (loaded rows are kept), else
   /// the Load more action. Only built when [_showTrailer] is true.
+  Widget _staleBanner() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4E5),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: <Widget>[
+          const Expanded(
+            child: Text(
+              "Couldn't refresh. Showing the last loaded posts.",
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+          TextButton(onPressed: feed.refresh, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+
   Widget _trailer() {
     if (feed.isLoadingMore) {
       // P32: slim skeleton bar instead of a bare spinner; matches the card

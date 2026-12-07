@@ -29,7 +29,7 @@ void main() {
   Future<void> pumpMyPosts(
     WidgetTester tester, {
     required Future<List<Post>> Function({int limit}) fetch,
-    void Function(Post post)? onEdit,
+    Future<void> Function(Post post)? onEdit,
     void Function(Post post)? onOpen,
     Future<bool> Function(String text)? copyText,
     DeleteMyPost? delete,
@@ -72,7 +72,7 @@ void main() {
           post(),
           post(id: 'p2', userId: 'u2', body: 'Not mine'),
         ],
-        onEdit: (Post row) => edited = row,
+        onEdit: (Post row) async => edited = row,
         onOpen: (Post row) {},
       );
       await tester.pumpAndSettle();

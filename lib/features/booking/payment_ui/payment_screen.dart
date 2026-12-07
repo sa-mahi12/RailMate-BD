@@ -12,7 +12,7 @@ const Color _pageBackground = Color(0xFFF4F7F9);
 /// Ref-4 "Payment" screen (step 3 of Passengers > Review > Payment).
 ///
 /// Simulated payment only: two buttons drive [paymentState]
-/// (`Simulate success` / `Simulate failure`). No real financial integration
+/// (`Pay (demo)` / `Cancel payment`). No real financial integration
 /// and no credential input exists on this screen — no card, bKash, Nagad or
 /// bank fields are collected, per the packet stop condition.
 ///
@@ -129,7 +129,7 @@ class PaymentScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Simulate success',
+                  'Pay (demo)',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 SizedBox(width: 8),
@@ -158,7 +158,7 @@ class PaymentScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Simulate failure',
+                  'Cancel payment',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 SizedBox(width: 8),

@@ -51,7 +51,7 @@ class PassengerDetailsScreen extends StatefulWidget {
     this.destinationCode = '--',
     this.destinationName = '--',
     this.dateLabel = '--',
-    this.classLabel = '5 Chair (D)',
+    this.classLabel = 'Demo coach',
   });
 
   @override
@@ -395,6 +395,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
         TextField(
           controller: controller,
           textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          autofillHints: const <String>[AutofillHints.name],
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.person_outline),
             hintText: 'Tanvir Ahmed',
@@ -498,6 +500,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
           TextField(
             controller: _mobileController,
             keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            autofillHints: const <String>[AutofillHints.telephoneNumber],
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.phone_outlined),
               hintText: '01712 345678',
@@ -528,6 +532,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            autofillHints: const <String>[AutofillHints.email],
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.mail_outline),
               hintText: 'tanvir.ahmed@example.com',

@@ -436,7 +436,7 @@ void main() {
       );
       expect(find.text('Payment'), findsWidgets);
 
-      await tester.tap(find.text('Simulate success'));
+      await tester.tap(find.text('Pay (demo)'));
       await tester.pumpAndSettle();
       expect(succeededCalls, 1);
       expect(payment.status, PaymentStatus.succeeded);
@@ -650,7 +650,7 @@ void main() {
       expect(find.text('New post'), findsOneWidget);
       expect(
         find.text(
-          'Sign-in required to publish. You can still draft text and use Improve Wording below.',
+          'Sign in to publish. You can still write a draft and use Improve wording.',
         ),
         findsOneWidget,
       );
@@ -668,11 +668,11 @@ void main() {
       expect(find.text('New post'), findsOneWidget);
       expect(
         find.text(
-          'Sign-in required to publish. You can still draft text and use Improve Wording below.',
+          'Sign in to publish. You can still write a draft and use Improve wording.',
         ),
         findsNothing,
       );
-      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Post'), findsOneWidget);
     });
   });
 

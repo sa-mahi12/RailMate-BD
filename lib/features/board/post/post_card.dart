@@ -180,7 +180,7 @@ class BoardPostCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          Text(post.body, style: const TextStyle(fontSize: 14)),
+          _ExpandableBody(text: post.body),
           if (post.attachments.isNotEmpty) ...<Widget>[
             const SizedBox(height: 10),
             _attachments(context),
@@ -438,7 +438,10 @@ class BoardPostCard extends StatelessWidget {
       key: ValueKey<String>('post-menu-${post.id}'),
       tooltip: 'Post actions',
       icon: const Icon(Icons.more_horiz, size: 20),
-      padding: EdgeInsets.zero,
+      // Keep the compact glyph but restore a real tap target (>=48dp) around
+      // it; a zero-padded 20px icon is hard to hit on a feed card.
+      padding: const EdgeInsets.all(8),
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       onSelected: (_PostMenuAction action) {
         switch (action) {
           case _PostMenuAction.edit:
@@ -483,6 +486,70 @@ class BoardPostCard extends StatelessWidget {
             child: _MenuItem(icon: Icons.block, label: 'Block author'),
           ),
       ],
+    );
+  }
+}
+
+/// Collapses long post bodies so one wall of text cannot push every other
+/// card off the feed. Short posts render unchanged.
+class _ExpandableBody extends StatefulWidget {
+  final String text;
+
+  const _ExpandableBody({required this.text});
+
+  @override
+  State<_ExpandableBody> createState() => _ExpandableBodyState();
+}
+
+class _ExpandableBodyState extends State<_ExpandableBody> {
+  static const int _collapsedLines = 5;
+  static const TextStyle _style = TextStyle(fontSize: 14, height: 1.35);
+
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final TextPainter painter = TextPainter(
+          text: TextSpan(text: widget.text, style: _style),
+          maxLines: _collapsedLines,
+          textDirection: Directionality.of(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final bool overflows = painter.didExceedMaxLines;
+        painter.dispose();
+        if (!overflows) {
+          return Text(widget.text, style: _style);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              widget.text,
+              style: _style,
+              maxLines: _expanded ? null : _collapsedLines,
+              overflow: _expanded ? TextOverflow.clip : TextOverflow.ellipsis,
+            ),
+            TextButton(
+              onPressed: () => setState(() => _expanded = !_expanded),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+                minimumSize: const Size(0, 40),
+                alignment: Alignment.centerLeft,
+                tapTargetSize: MaterialTapTargetSize.padded,
+                foregroundColor: const Color(0xFF0E5A66),
+              ),
+              child: Text(
+                _expanded ? 'Show less' : 'Read more',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

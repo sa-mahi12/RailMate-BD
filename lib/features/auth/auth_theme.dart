@@ -194,6 +194,12 @@ class AuthField extends StatelessWidget {
   /// Called on every change.
   final ValueChanged<String>? onChanged;
 
+  /// Autofill hints for password managers (email, password, newPassword).
+  final Iterable<String>? autofillHints;
+
+  /// Keyboard action key (next/done) so the keyboard advances sensibly.
+  final TextInputAction? textInputAction;
+
   const AuthField({
     super.key,
     required this.label,
@@ -205,6 +211,8 @@ class AuthField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.errorText,
     this.onChanged,
+    this.autofillHints,
+    this.textInputAction,
   });
 
   @override
@@ -225,6 +233,8 @@ class AuthField extends StatelessWidget {
           controller: controller,
           obscureText: obscureText,
           keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          autofillHints: autofillHints,
           onChanged: onChanged,
           decoration: InputDecoration(
             hintText: hint,

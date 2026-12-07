@@ -22,16 +22,16 @@ import 'dependencies.dart';
 ///
 /// Ownership is checked by the database (RLS + the reorder RPC); the UI also
 /// refuses to offer the action for another author's post.
-Future<void> openBoardEditor(
+Future<bool> openBoardEditor(
   BuildContext context, {
   required Post post,
   required String userId,
   required AppDependencies dependencies,
   String Function()? newUuid,
-}) {
+}) async {
   final PostComposeState compose = PostComposeState.editing(post);
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+  final bool? saved = await Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
       builder: (BuildContext routeContext) => BoardComposeScreen(
         compose: compose,
         userId: userId,
@@ -51,10 +51,13 @@ Future<void> openBoardEditor(
         insertPositionedAttachment: dependencies.insertBoardAttachmentAt,
         reorderAttachments: dependencies.reorderBoardAttachments,
         enqueueMediaCleanup: dependencies.enqueueBoardMediaCleanup,
-        onDone: () => Navigator.of(routeContext).maybePop(),
+        // pop (not maybePop): a saved edit must not trigger the unsaved-
+        // changes guard, and `true` tells the caller to refresh its list.
+        onDone: () => Navigator.of(routeContext).pop(true),
       ),
     ),
   );
+  return saved == true;
 }
 
 /// Author delete with retryable Storage cleanup, closed over the backend.
@@ -92,7 +95,7 @@ MyPostsScreen buildMyPostsScreen({
   required AppDependencies dependencies,
   required String userId,
   required void Function(Post post) onOpenPost,
-  required void Function(Post post) onEditPost,
+  required Future<void> Function(Post post) onEditPost,
   required Future<bool> Function(String text) copyText,
 }) {
   return MyPostsScreen(

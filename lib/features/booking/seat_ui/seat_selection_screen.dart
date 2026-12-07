@@ -55,7 +55,7 @@ class SeatSelectionScreen extends StatefulWidget {
     this.originName = '--',
     this.destinationCode = '--',
     this.destinationName = '--',
-    this.classLabel = '5 Chair',
+    this.classLabel = 'Demo class',
     this.coachLabel = 'Coach A',
   });
 
@@ -225,7 +225,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                 ),
               ),
               Text(
-                '${widget.classLabel} | ${widget.coachLabel}',
+                '${widget.classLabel} · ${widget.coachLabel}',
                 style: const TextStyle(color: Colors.grey, fontSize: 12),
               ),
             ],
@@ -336,7 +336,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                '${widget.classLabel} (A)',
+                '${widget.coachLabel} (demo)',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -369,7 +369,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
           crossAxisCount: 5,
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 1.4,
+          childAspectRatio: 1.0,
         ),
         itemCount: seats.length,
         itemBuilder: (context, index) => _SeatCell(
@@ -561,7 +561,9 @@ class _SeatCell extends StatelessWidget {
 
   Widget _cellBox(Color background, Color foreground) {
     return Container(
-      height: 40,
+      // No fixed height: a Container with an alignment expands to the grid
+      // cell (aspect 1.0, so a square well above 48dp) instead of the old
+      // 40dp strip that was too small to tap reliably.
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: background,

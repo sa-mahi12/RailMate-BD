@@ -29,10 +29,12 @@ abstract final class AppColors {
   /// Light border for inputs and dividers.
   static const Color border = Color(0xFFE1E8EC);
 
-  /// Secondary text (labels, chips).
+  /// Secondary text (labels, chips). Value is pinned by the V3 spec and
+  /// `test/design/tokens_test.dart`; changing it needs a spec amendment.
   static const Color secondaryText = Color(0xFF6F8088);
 
-  /// Muted hint text.
+  /// Muted hint text. Same pin as [secondaryText] (contrast is below AA, so
+  /// only use it for decorative hints, never for content the user must read).
   static const Color mutedText = Color(0xFF8A9BA3);
 
   /// Near-black dark blue-gray primary body text used across V3 screens.

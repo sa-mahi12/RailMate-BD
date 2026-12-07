@@ -43,6 +43,9 @@ class _KeySetupScreenState extends State<KeySetupScreen> {
   String? _notice;
   bool _noticeIsError = false;
 
+  /// The key stays hidden by default but can be revealed to check a paste.
+  bool _obscureKey = true;
+
   OpenRouterClient get _client => widget.client ?? _ownedClient;
   late final OpenRouterClient _ownedClient = OpenRouterClient();
 
@@ -260,13 +263,36 @@ class _KeySetupScreenState extends State<KeySetupScreen> {
                       if (has == true) const SizedBox(height: 12),
                       TextField(
                         controller: _keyController,
-                        obscureText: true,
+                        obscureText: _obscureKey,
                         enableSuggestions: false,
                         autocorrect: false,
                         decoration: InputDecoration(
                           labelText: 'OpenRouter key',
-                          hintText: 'Paste your key',
+                          hintText: 'Paste your key (starts with sk-or-)',
                           prefixIcon: const Icon(Icons.key),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              IconButton(
+                                tooltip: _obscureKey ? 'Show key' : 'Hide key',
+                                icon: Icon(
+                                  _obscureKey
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscureKey = !_obscureKey),
+                              ),
+                              IconButton(
+                                tooltip: 'Clear key',
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _keyController.clear();
+                                  setState(() {});
+                                },
+                              ),
+                            ],
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),

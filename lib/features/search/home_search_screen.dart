@@ -264,7 +264,7 @@ class _HomeSearchScreenState extends State<HomeSearchScreen> {
                         ),
                         const SizedBox(height: AppSpacing.s16),
                         Text(
-                          'Academic demo booking',
+                          'Plan a demo journey',
                           style: AppTypography.sectionTitle,
                         ),
                         Padding(

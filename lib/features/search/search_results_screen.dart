@@ -156,24 +156,17 @@ class SearchResultsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              // Passengers and class are not search inputs, and the result
+              // rows carry no class field, so this summary shows only the
+              // real criterion: the date.
               const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Passengers',
+                    'Fares',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                   ),
-                  Text('1 Adult', style: TextStyle(fontSize: 12)),
-                ],
-              ),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Class',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                  ),
-                  Text('All Classes', style: TextStyle(fontSize: 12)),
+                  Text('Demo only', style: TextStyle(fontSize: 12)),
                 ],
               ),
             ],
@@ -369,9 +362,11 @@ class _TripCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Text(
-                    'Chair',
-                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                  const Icon(
+                    Icons.east,
+                    size: 16,
+                    color: Colors.grey,
+                    semanticLabel: 'to',
                   ),
                   Expanded(
                     child: Column(

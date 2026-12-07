@@ -180,6 +180,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           icon: Icons.person_outline,
                           controller: _fullName,
                           keyboardType: TextInputType.name,
+                          autofillHints: const <String>[AutofillHints.name],
+                          textInputAction: TextInputAction.next,
                         ),
                         const SizedBox(height: 16),
                         AuthField(
@@ -188,6 +190,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           icon: Icons.mail_outline,
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
+                          autofillHints: const <String>[AutofillHints.email],
+                          textInputAction: TextInputAction.next,
                         ),
                         const SizedBox(height: 16),
                         AuthField(
@@ -196,6 +200,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           icon: Icons.phone_outlined,
                           controller: _phone,
                           keyboardType: TextInputType.phone,
+                          autofillHints: const <String>[
+                            AutofillHints.telephoneNumber,
+                          ],
+                          textInputAction: TextInputAction.next,
                         ),
                         const SizedBox(height: 16),
                         // Live availability when a checker is wired; otherwise
@@ -221,6 +229,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           icon: Icons.lock_outline,
                           controller: _password,
                           obscureText: _obscure,
+                          autofillHints: const <String>[
+                            AutofillHints.newPassword,
+                          ],
+                          textInputAction: TextInputAction.next,
                           suffix: IconButton(
                             icon: Icon(
                               _obscure
@@ -238,6 +250,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           icon: Icons.lock_outline,
                           controller: _confirmPassword,
                           obscureText: _obscureConfirm,
+                          autofillHints: const <String>[
+                            AutofillHints.newPassword,
+                          ],
+                          textInputAction: TextInputAction.done,
                           suffix: IconButton(
                             icon: Icon(
                               _obscureConfirm

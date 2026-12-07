@@ -1123,8 +1123,14 @@ class _HomeShellState extends State<HomeShell> {
                                     seatCodes: List<String>.of(form.seatCodes),
                                     simulateSuccess: true,
                                   );
-                              nav.pushNamed(
+                              // Replace the review + payment screens: the
+                              // booking is already submitted, so letting the
+                              // passenger walk back into a finished payment
+                              // screen is a dead end. Back from the ticket
+                              // returns to the tab root instead.
+                              nav.pushNamedAndRemoveUntil(
                                 AppRoutes.ticket,
+                                (Route<dynamic> route) => route.isFirst,
                                 arguments: TicketRouteArgs(
                                   ticket: TicketData.fromForm(
                                     form: form,
@@ -1366,10 +1372,22 @@ class _HomeShellState extends State<HomeShell> {
                   onHidePost: _hidePost,
                   onBlockAuthor: _blockAuthor,
                   onOpenProfile: _openProfile,
-                  onCompose: () {
-                    _keys[2].currentState?.pushNamed(
+                  onCompose: () async {
+                    final NavigatorState? navigator = _keys[2].currentState;
+                    if (navigator == null) return;
+                    final ScaffoldMessengerState messenger =
+                        ScaffoldMessenger.of(context);
+                    final bool? posted = await navigator.pushNamed<bool>(
                       AppRoutes.boardCompose,
                       arguments: BoardComposeRouteArgs(userId: uid),
+                    );
+                    // The composer closes itself only after a successful
+                    // publish, so a `true` result is a trustworthy signal even
+                    // when the realtime channel is down.
+                    if (posted != true || !mounted) return;
+                    unawaited(_boardFeed.refresh());
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Post published')),
                     );
                   },
                   onOpenMyPosts: uid == null
@@ -1393,13 +1411,16 @@ class _HomeShellState extends State<HomeShell> {
                                     },
                                     onOpenPost: (Post post) =>
                                         _openPost(post.id ?? ''),
-                                    onEditPost: (Post post) {
-                                      openBoardEditor(
+                                    onEditPost: (Post post) async {
+                                      final bool saved = await openBoardEditor(
                                         routeContext,
                                         post: post,
                                         userId: uid,
                                         dependencies: widget.dependencies,
                                       );
+                                      if (saved) {
+                                        unawaited(_boardFeed.refresh());
+                                      }
                                     },
                                   ),
                             ),

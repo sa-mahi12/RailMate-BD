@@ -83,6 +83,21 @@ class BoardComposeScreen extends StatefulWidget {
   /// Called once a full submit (row, plus image if attached) succeeds.
   final VoidCallback? onDone;
 
+  /// Host-owned body controller. When null the screen owns one, seeded from
+  /// [PostComposeState.body]. Sharing the controller lets an accepted AI
+  /// rewrite update the text the user is actually looking at.
+  final TextEditingController? bodyController;
+
+  /// False keeps the editor and AI helper usable but disables publishing
+  /// (signed-out draft mode).
+  final bool canSubmit;
+
+  /// Opens the AI rewrite sheet. Null hides the "Improve wording" action.
+  final VoidCallback? onImproveWording;
+
+  /// Opens the AI key settings. Null hides the settings shortcut.
+  final VoidCallback? onOpenAiSettings;
+
   const BoardComposeScreen({
     super.key,
     required this.compose,
@@ -103,6 +118,10 @@ class BoardComposeScreen extends StatefulWidget {
     this.reorderAttachments,
     this.enqueueMediaCleanup,
     this.onDone,
+    this.bodyController,
+    this.canSubmit = true,
+    this.onImproveWording,
+    this.onOpenAiSettings,
   });
 
   @override
@@ -110,18 +129,68 @@ class BoardComposeScreen extends StatefulWidget {
 }
 
 class _BoardComposeScreenState extends State<BoardComposeScreen> {
-  late final TextEditingController _body;
+  TextEditingController? _ownedBody;
 
-  @override
-  void initState() {
-    super.initState();
-    _body = TextEditingController(text: widget.compose.body);
-  }
+  /// The visible editor controller: host-owned when provided (so an accepted
+  /// AI suggestion updates the visible text), otherwise created here from the
+  /// draft body.
+  TextEditingController get _body =>
+      widget.bodyController ??
+      (_ownedBody ??= TextEditingController(text: widget.compose.body));
 
   @override
   void dispose() {
-    _body.dispose();
+    _ownedBody?.dispose();
     super.dispose();
+  }
+
+  /// True when leaving now would throw away unsaved input. Edit mode compares
+  /// against the published body so a simple back-out of an unchanged post does
+  /// not nag.
+  bool get _isDirty {
+    final PostComposeState compose = widget.compose;
+    if (compose.isEditing) {
+      final String original = (compose.editingPost?.body ?? '').trim();
+      return compose.body.trim() != original ||
+          compose.removedEditAttachments.isNotEmpty ||
+          compose.editSlots.any((EditAttachmentSlot slot) => !slot.isPublished);
+    }
+    return _body.text.trim().isNotEmpty ||
+        compose.attachments.isNotEmpty ||
+        compose.media.hasBytes;
+  }
+
+  /// Asks before discarding a draft. Returns true when the user chose to leave.
+  Future<bool> _confirmDiscard() async {
+    final bool editing = widget.compose.isEditing;
+    final bool? discard = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text(editing ? 'Discard changes?' : 'Discard this post?'),
+        content: Text(
+          editing
+              ? 'Your changes will not be saved.'
+              : 'Your draft and attachments will be lost.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    return discard == true;
+  }
+
+  /// Header back action: confirm only when there is something to lose.
+  Future<void> _onBack() async {
+    if (_isDirty && !await _confirmDiscard()) return;
+    if (mounted) Navigator.of(context).pop();
   }
 
   /// Runs the injected picker and attaches validated bytes.
@@ -240,7 +309,27 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
       deleteObject: widget.deleteObject,
       enqueueCleanup: widget.enqueueMediaCleanup,
     );
-    if (ok && mounted) widget.onDone?.call();
+    if (!ok || !mounted) return;
+    // A reorder failure still saved the text/media; say so instead of popping
+    // and hiding the note the state just set.
+    final String? warning = widget.compose.editWarning;
+    if (warning != null) {
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext ctx) => AlertDialog(
+          title: const Text('Saved with a note'),
+          content: Text(warning),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+    }
+    widget.onDone?.call();
   }
 
   /// Removes one edit slot. A published attachment is confirmed first: the
@@ -345,6 +434,7 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
     }
   }
 
+  /// Upload-state label shown next to the picked photo.
   String _uploadLabel(UploadState state) {
     switch (state) {
       case UploadState.local:
@@ -356,6 +446,13 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
       case UploadState.failed:
         return 'Upload failed';
     }
+  }
+
+  /// Human-readable photo size ("840 KB", "1.4 MB") instead of raw bytes.
+  String _sizeLabel(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
   /// P43 attachment rows for the edit composer: published rows keep their
@@ -393,261 +490,391 @@ class _BoardComposeScreenState extends State<BoardComposeScreen> {
       listenable: widget.compose,
       builder: (context, _) {
         final compose = widget.compose;
-        return Scaffold(
-          backgroundColor: const Color(0xFFF4F7F9),
-          body: Column(
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(16, 48, 16, 20),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF0E5A66),
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(24),
+        final bool canPublish =
+            widget.canSubmit &&
+            !compose.submitting &&
+            !compose.savingEdit &&
+            !(compose.isEditing && !_editWired) &&
+            (compose.isEditing ||
+                compose.body.trim().isNotEmpty ||
+                compose.attachments.isNotEmpty);
+        return PopScope(
+          // System back asks before throwing away unsaved input; the header
+          // button below asks through the same dialog.
+          canPop: !_isDirty && !compose.submitting && !compose.savingEdit,
+          onPopInvokedWithResult: (bool didPop, Object? result) async {
+            if (didPop) return;
+            if (compose.submitting || compose.savingEdit) {
+              // Never hide an in-flight publish: the result would land after
+              // the screen is gone and the user would get no feedback.
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Finishing your post…')),
+              );
+              return;
+            }
+            if (await _confirmDiscard() && context.mounted) {
+              Navigator.of(context).pop();
+            }
+          },
+          child: Scaffold(
+            backgroundColor: const Color(0xFFF4F7F9),
+            body: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  // Status-bar aware instead of a magic 48 so notches and
+                  // landscape do not clip the title.
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    MediaQuery.paddingOf(context).top + 12,
+                    16,
+                    20,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF0E5A66),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(24),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        onPressed: compose.submitting || compose.savingEdit
+                            ? null
+                            : _onBack,
+                        icon: const Icon(
+                          Icons.chevron_left,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        compose.isEditing ? 'Edit post' : 'New post',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.chevron_left, color: Colors.white),
-                    ),
-                    Text(
-                      compose.isEditing ? 'Edit post' : 'New post',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x14000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      if (!widget.canSubmit) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF4E5),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TextField(
-                            controller: _body,
-                            maxLines: 6,
-                            maxLength: Post.maxBodyLength,
-                            onChanged: compose.setBody,
-                            decoration: InputDecoration(
-                              hintText: 'Share a station tip…',
-                              errorText: compose.bodyError,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
+                          child: const Text(
+                            'Sign in to publish. You can still write a draft and '
+                            'use Improve wording.',
+                            style: TextStyle(fontSize: 13),
                           ),
-                          const SizedBox(height: 12),
-                          if (widget.pickImageBytes != null &&
-                              widget.pickAttachment == null)
-                            OutlinedButton.icon(
-                              onPressed: compose.submitting ? null : _pick,
-                              icon: const Icon(Icons.photo_outlined),
-                              label: const Text('Attach photo'),
-                            ),
-                          if (widget.pickAttachment != null)
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: <Widget>[
-                                OutlinedButton.icon(
-                                  onPressed: compose.submitting
-                                      ? null
-                                      : () => _pickP42(BoardPickSource.gallery),
-                                  icon: const Icon(
-                                    Icons.photo_library_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Photos'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: compose.submitting
-                                      ? null
-                                      : () => _pickP42(BoardPickSource.camera),
-                                  icon: const Icon(
-                                    Icons.photo_camera_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Camera'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: compose.submitting
-                                      ? null
-                                      : () => _pickP42(BoardPickSource.video),
-                                  icon: const Icon(
-                                    Icons.videocam_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Video'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: compose.submitting
-                                      ? null
-                                      : () =>
-                                            _pickP42(BoardPickSource.document),
-                                  icon: const Icon(Icons.attach_file, size: 18),
-                                  label: const Text('File'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: compose.submitting
-                                      ? null
-                                      : _addLink,
-                                  icon: const Icon(Icons.link, size: 18),
-                                  label: const Text('Link'),
-                                ),
-                              ],
-                            ),
-                          if (compose.isEditing)
-                            ..._editAttachmentSection(compose)
-                          else if (widget.pickAttachment != null &&
-                              compose.attachments.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            for (int i = 0; i < compose.attachments.length; i++)
-                              _AttachmentDraftTile(
-                                key: ValueKey<String>(
-                                  compose.attachments[i].key,
-                                ),
-                                item: compose.attachments[i],
-                                index: i,
-                                total: compose.attachments.length,
-                                enabled: !compose.submitting,
-                                onRemove: () => compose.removeAttachmentAt(i),
-                                onUp: i == 0
-                                    ? null
-                                    : () => compose.moveAttachment(i, i - 1),
-                                onDown: i == compose.attachments.length - 1
-                                    ? null
-                                    : () => compose.moveAttachment(i, i + 1),
-                              ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${compose.attachments.length} of '
-                              '$postAttachmentMaxPerPost attachments',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF5B6B73),
-                              ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x14000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
                             ),
                           ],
-                          if (!compose.isEditing && compose.media.hasBytes) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.image_outlined,
-                                  color: Color(0xFF0E5A66),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              controller: _body,
+                              minLines: 6,
+                              maxLines: 12,
+                              maxLength: Post.maxBodyLength,
+                              textCapitalization: TextCapitalization.sentences,
+                              onChanged: compose.setBody,
+                              decoration: InputDecoration(
+                                hintText: 'Share a station tip…',
+                                errorText: compose.bodyError,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    '${compose.media.bytes!.length} bytes · '
-                                    '${_uploadLabel(compose.media.state)}',
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Remove photo',
-                                  onPressed: compose.submitting
-                                      ? null
-                                      : compose.clearImage,
-                                  icon: const Icon(Icons.close),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if ((compose.editError ?? compose.errorMessage) !=
-                              null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              compose.editError ?? compose.errorMessage!,
-                              style: const TextStyle(
-                                color: Color(0xFFE5484D),
-                                fontSize: 13,
                               ),
                             ),
-                          ],
-                          if (compose.editWarning != null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              compose.editWarning!,
-                              style: const TextStyle(
-                                color: Color(0xFF5B6B73),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 12),
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF0E5A66),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                            ),
-                            onPressed:
-                                compose.submitting ||
-                                    compose.savingEdit ||
-                                    (compose.isEditing && !_editWired)
-                                ? null
-                                : _submit,
-                            child: compose.submitting || compose.savingEdit
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
+                            if (widget.onImproveWording != null)
+                              Row(
+                                children: <Widget>[
+                                  TextButton.icon(
+                                    onPressed:
+                                        compose.submitting || compose.savingEdit
+                                        ? null
+                                        : widget.onImproveWording,
+                                    icon: const Icon(
+                                      Icons.auto_fix_high_outlined,
+                                      size: 18,
                                     ),
-                                  )
-                                : Text(
-                                    compose.isEditing ? 'Save changes' : 'Post',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                    label: const Text('Improve wording'),
+                                  ),
+                                  const Spacer(),
+                                  if (widget.onOpenAiSettings != null)
+                                    IconButton(
+                                      tooltip: 'AI key settings',
+                                      onPressed: widget.onOpenAiSettings,
+                                      icon: const Icon(
+                                        Icons.settings_outlined,
+                                        size: 20,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            const SizedBox(height: 12),
+                            if (widget.pickImageBytes != null &&
+                                widget.pickAttachment == null)
+                              OutlinedButton.icon(
+                                onPressed: compose.submitting ? null : _pick,
+                                icon: const Icon(Icons.photo_outlined),
+                                label: const Text('Attach photo'),
+                              ),
+                            if (widget.pickAttachment != null)
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: <Widget>[
+                                  OutlinedButton.icon(
+                                    onPressed: compose.submitting
+                                        ? null
+                                        : () =>
+                                              _pickP42(BoardPickSource.gallery),
+                                    icon: const Icon(
+                                      Icons.photo_library_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Photos'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: compose.submitting
+                                        ? null
+                                        : () =>
+                                              _pickP42(BoardPickSource.camera),
+                                    icon: const Icon(
+                                      Icons.photo_camera_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Camera'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: compose.submitting
+                                        ? null
+                                        : () => _pickP42(BoardPickSource.video),
+                                    icon: const Icon(
+                                      Icons.videocam_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Video'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: compose.submitting
+                                        ? null
+                                        : () => _pickP42(
+                                            BoardPickSource.document,
+                                          ),
+                                    icon: const Icon(
+                                      Icons.attach_file,
+                                      size: 18,
+                                    ),
+                                    label: const Text('File'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: compose.submitting
+                                        ? null
+                                        : _addLink,
+                                    icon: const Icon(Icons.link, size: 18),
+                                    label: const Text('Link'),
+                                  ),
+                                ],
+                              ),
+                            if (compose.isEditing)
+                              ..._editAttachmentSection(compose)
+                            else if (widget.pickAttachment != null &&
+                                compose.attachments.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              for (
+                                int i = 0;
+                                i < compose.attachments.length;
+                                i++
+                              )
+                                _AttachmentDraftTile(
+                                  key: ValueKey<String>(
+                                    compose.attachments[i].key,
+                                  ),
+                                  item: compose.attachments[i],
+                                  index: i,
+                                  total: compose.attachments.length,
+                                  enabled: !compose.submitting,
+                                  onRemove: () => compose.removeAttachmentAt(i),
+                                  onUp: i == 0
+                                      ? null
+                                      : () => compose.moveAttachment(i, i - 1),
+                                  onDown: i == compose.attachments.length - 1
+                                      ? null
+                                      : () => compose.moveAttachment(i, i + 1),
+                                ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${compose.attachments.length} of '
+                                '$postAttachmentMaxPerPost attachments',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF5B6B73),
+                                ),
+                              ),
+                            ],
+                            if (!compose.isEditing &&
+                                compose.media.hasBytes) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.image_outlined,
+                                    color: Color(0xFF0E5A66),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Photo attached · '
+                                      '${_sizeLabel(compose.media.bytes!.length)}'
+                                      ' · ${_uploadLabel(compose.media.state)}',
+                                      style: const TextStyle(fontSize: 12),
                                     ),
                                   ),
-                          ),
-                          if (!compose.isEditing && compose.hasOrphan) ...[
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFE5484D),
+                                  IconButton(
+                                    tooltip: 'Remove photo',
+                                    onPressed: compose.submitting
+                                        ? null
+                                        : compose.clearImage,
+                                    icon: const Icon(Icons.close),
+                                  ),
+                                ],
                               ),
-                              onPressed: () => compose.cleanupOrphan(
-                                deletePost: widget.deletePost,
-                                deleteObject: widget.deleteObject,
+                            ],
+                            if ((compose.editError ?? compose.errorMessage) !=
+                                null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                compose.editError ?? compose.errorMessage!,
+                                style: const TextStyle(
+                                  color: Color(0xFFE5484D),
+                                  fontSize: 13,
+                                ),
                               ),
-                              icon: const Icon(Icons.delete_outline),
-                              label: const Text('Delete post (upload failed)'),
+                            ],
+                            if (compose.editWarning != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                compose.editWarning!,
+                                style: const TextStyle(
+                                  color: Color(0xFF5B6B73),
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF0E5A66),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                              ),
+                              onPressed: canPublish ? _submit : null,
+                              child: compose.submitting || compose.savingEdit
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      compose.isEditing
+                                          ? 'Save changes'
+                                          : compose.createdPost != null
+                                          ? 'Retry attachments'
+                                          : 'Post',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                             ),
+                            // Disabled buttons need a reason: say what is
+                            // missing instead of leaving the user tapping a
+                            // grey control.
+                            if (!canPublish &&
+                                !compose.submitting &&
+                                !compose.savingEdit &&
+                                !compose.isEditing &&
+                                compose.createdPost == null &&
+                                !widget.canSubmit) ...[
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Sign in to publish this post.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF5B6B73),
+                                ),
+                              ),
+                            ] else if (!canPublish &&
+                                !compose.submitting &&
+                                !compose.savingEdit &&
+                                !compose.isEditing &&
+                                compose.createdPost == null &&
+                                compose.body.trim().isEmpty) ...[
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Write something or add a photo to post.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF5B6B73),
+                                ),
+                              ),
+                            ],
+                            if (!compose.isEditing && compose.hasOrphan) ...[
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFE5484D),
+                                ),
+                                onPressed: () => compose.cleanupOrphan(
+                                  deletePost: widget.deletePost,
+                                  deleteObject: widget.deleteObject,
+                                ),
+                                icon: const Icon(Icons.delete_outline),
+                                label: const Text(
+                                  'Delete post (upload failed)',
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

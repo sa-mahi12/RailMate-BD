@@ -51,7 +51,7 @@ class BookingReviewScreen extends StatefulWidget {
     this.destinationCode = '--',
     this.destinationName = '--',
     this.dateLabel = '--',
-    this.classLabel = '5 Chair (D)',
+    this.classLabel = 'Demo coach',
     this.departureLabel = '--',
     this.arrivalLabel = '--',
     this.durationLabel = '--',
@@ -322,7 +322,13 @@ class _BookingReviewScreenState extends State<BookingReviewScreen> {
     final passengers = widget.formState.passengers;
     final rows = <Widget>[];
     for (var i = 0; i < passengers.length; i++) {
-      rows.add(_PassengerRow(index: i, passenger: passengers[i]));
+      rows.add(
+        _PassengerRow(
+          index: i,
+          passenger: passengers[i],
+          classLabel: widget.classLabel,
+        ),
+      );
       if (i < passengers.length - 1) {
         rows.add(const Divider(height: 20));
       }
@@ -400,6 +406,35 @@ class _BookingReviewScreenState extends State<BookingReviewScreen> {
     );
   }
 
+  /// Opens the demo terms. Previously the underlined span had no recognizer,
+  /// so tapping it silently toggled the consent checkbox instead.
+  void _showTerms() {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('Terms & Conditions'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'RailMate BD is a demonstration project. Bookings, seats, fares and '
+            'payments in this app are simulated. No real ticket is issued and '
+            'no money is charged.\n\n'
+            'Passenger details you enter are used only to build the demo '
+            'ticket. Do not enter real payment information.\n\n'
+            'The timetable is the published Bangladesh Railway schedule, not '
+            'live running status. Always check the official railway source '
+            'before travelling.',
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTermsRow() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,6 +446,7 @@ class _BookingReviewScreenState extends State<BookingReviewScreen> {
         ),
         Expanded(
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _termsAccepted = !_termsAccepted),
             child: Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -419,11 +455,19 @@ class _BookingReviewScreenState extends State<BookingReviewScreen> {
                   text: 'I have read and agree to the ',
                   style: const TextStyle(fontSize: 13),
                   children: [
-                    TextSpan(
-                      text: 'Terms & Conditions',
-                      style: TextStyle(
-                        color: Colors.blue.shade700,
-                        decoration: TextDecoration.underline,
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: GestureDetector(
+                        onTap: _showTerms,
+                        child: Text(
+                          'Terms & Conditions',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.blue.shade700,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -485,7 +529,15 @@ class _PassengerRow extends StatelessWidget {
   final int index;
   final Passenger passenger;
 
-  const _PassengerRow({required this.index, required this.passenger});
+  /// Coach/class for this booking, taken from the trip rather than a
+  /// hardcoded string.
+  final String classLabel;
+
+  const _PassengerRow({
+    required this.index,
+    required this.passenger,
+    required this.classLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -527,9 +579,9 @@ class _PassengerRow extends StatelessWidget {
               passenger.seatCode,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            const Text(
-              '5 Chair (D)',
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+            Text(
+              classLabel,
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
           ],
         ),
