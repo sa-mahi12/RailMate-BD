@@ -186,7 +186,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     howMet:
         'The Station Guide embeds an interactive Leaflet map on '
         'OpenStreetMap tiles, with markers, popups and a station switcher.',
-    whereToLook: 'Home → Station guide → Map card.',
+    whereToLook: 'Home → Station guide → “Where it is”.',
     status: RequirementStatus.substituted,
     note:
         'OpenStreetMap instead of Google Maps: no billed Google key exists, '
@@ -305,7 +305,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'Substituted with an in-app generated PDF: the demo e-ticket is built '
         'with the pdf package and shared through the OS share sheet (which can '
         'print it).',
-    whereToLook: 'Bookings → open a booking → E-ticket → Download PDF.',
+    whereToLook:
+        'Search → pick a trip → seat → passengers → pay (demo) → the E-Ticket '
+        'screen → Download demo PDF.',
     status: RequirementStatus.substituted,
     note:
         'Crystal Reports is a Windows desktop reporting tool with no Flutter '
