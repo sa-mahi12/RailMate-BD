@@ -57,13 +57,14 @@
   function renderStation(code) {
     var station = STATIONS[code];
     var title = document.getElementById('station-title');
-    if (title) title.textContent = station.name + ' (' + station.code + ') — Guide';
+    if (title) title.textContent = station.name + ' (' + station.code + ') — Station Guide';
 
     var overview = document.getElementById('overview-text');
     if (overview) {
       overview.textContent =
-        station.name + ' (' + station.code + ') demo guide. DEMONSTRATION ONLY — ' +
-        'static sample data, no live departures.';
+        station.name + ' (' + station.code + ') is one of the demo stations. ' +
+        'Everything here is sample data for the project demonstration, not a ' +
+        'live departure board.';
     }
 
     var chips = document.getElementById('facility-chips');
@@ -71,7 +72,7 @@
       chips.innerHTML = '';
       (FACILITIES[code] || []).forEach(function (facility) {
         var li = document.createElement('li');
-        li.textContent = station.code + ' — ' + facility;
+        li.textContent = facility;
         chips.appendChild(li);
       });
     }
@@ -79,15 +80,14 @@
     var quick = document.getElementById('quick-text');
     if (quick) {
       quick.textContent =
-        'Demo helpline 0000 (DEMONSTRATION ONLY). Static coordinates: ' +
-        station.lat.toFixed(4) + ', ' + station.lng.toFixed(4) + ' — not live GPS.';
+        'Demo helpline 0000. The map uses fixed sample coordinates, not live GPS.';
     }
 
     var note = document.getElementById('coords-note');
     if (note) {
       note.textContent =
-        'Static demonstration coordinates: ' + station.lat.toFixed(4) + ', ' +
-        station.lng.toFixed(4) + '. Not live GPS. ' +
+        'Sample coordinates: ' + station.lat.toFixed(4) + ', ' +
+        station.lng.toFixed(4) + '. ' +
         (resolvedProvider().provider === 'google'
           ? 'Map data © Google.'
           : 'Map tiles © OpenStreetMap contributors.');
@@ -114,8 +114,8 @@
       // Leaflet CDN unreachable (offline): genuine fallback, no faked map.
       el.classList.add('map-unavailable');
       el.textContent =
-        'Offline — interactive map unavailable. ' + station.name +
-        ' demo coordinates: ' + station.lat.toFixed(4) + ', ' +
+        'Offline — the map cannot load without a connection. ' +
+        station.name + ' sample coordinates: ' + station.lat.toFixed(4) + ', ' +
         station.lng.toFixed(4) + '.';
       if (fallback) fallback.hidden = false;
       return;

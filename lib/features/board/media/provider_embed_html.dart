@@ -1,0 +1,54 @@
+/// HTML wrapper for the in-app YouTube/Vimeo player (R-09).
+///
+/// Why a wrapper instead of loading the embed URL directly: YouTube now
+/// rejects an embedded player ("Error 153") when the hosting document has no
+/// HTTP referer. The station guide and any other bundled page run from
+/// `file:///android_asset`, which sends none. A WebView loaded with
+/// [providerEmbedRefererOrigin] gets a real `https` document origin, so the
+/// iframe request carries a `Referer` and the player is allowed to start.
+///
+/// The URL itself is never trusted here: callers pass the value produced by
+/// `externalVideoEmbedUrl()`, which rebuilds it from an allowlisted provider and
+/// a validated video id.
+library;
+
+/// Stand-in origin for the wrapper document. It is not a real host: no request
+/// is ever made to it, it only gives the WebView a valid `https` referer.
+const String providerEmbedRefererOrigin = 'https://railmate-bd-demo.app/';
+
+/// Escapes the five characters that matter inside a double-quoted attribute.
+String escapeHtmlAttribute(String value) => value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+/// Builds the black, full-bleed page that hosts the provider iframe.
+///
+/// `allow="autoplay; encrypted-media; picture-in-picture"` is what lets the
+/// player start once the reader taps it; without an explicit gesture the
+/// provider still shows its own play control, which is the honest behaviour.
+String buildProviderEmbedHtml(String embedUrl) {
+  final String src = escapeHtmlAttribute(embedUrl);
+  return '''
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<iframe
+  src="$src"
+  title="Video player"
+  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+  referrerpolicy="strict-origin-when-cross-origin"
+  allowfullscreen></iframe>
+</body>
+</html>
+''';
+}

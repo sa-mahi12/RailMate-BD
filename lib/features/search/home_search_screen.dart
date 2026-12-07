@@ -10,6 +10,7 @@ import 'home/home_sections.dart';
 import 'home/popular_routes_catalog.dart';
 import 'home/recent_searches_store.dart';
 import '../timetable/official_timetable_screen.dart';
+import '../project/requirements_entry_card.dart';
 import 'home/upcoming_booking.dart';
 import 'models/station.dart';
 import 'search_date_utils.dart';
@@ -67,6 +68,10 @@ class HomeSearchScreen extends StatefulWidget {
   /// rendered, so the widget stays usable in tests and previews.
   final VoidCallback? onOpenOfficialTimetable;
 
+  /// Opens the course-requirements checklist (teacher demo entry). Null hides
+  /// the card in tests/previews.
+  final VoidCallback? onOpenCourseGuide;
+
   final DateTime Function()? clock;
 
   const HomeSearchScreen({
@@ -80,6 +85,7 @@ class HomeSearchScreen extends StatefulWidget {
     this.onViewBooking,
     this.onSignIn,
     this.onOpenOfficialTimetable,
+    this.onOpenCourseGuide,
     this.clock,
   });
 
@@ -258,6 +264,12 @@ class _HomeSearchScreenState extends State<HomeSearchScreen> {
                   child: StaggeredColumn(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
+                      if (widget.onOpenCourseGuide != null) ...<Widget>[
+                        CourseRequirementsEntryCard(
+                          onTap: widget.onOpenCourseGuide!,
+                        ),
+                        const SizedBox(height: AppSpacing.s16),
+                      ],
                       if (widget.onOpenOfficialTimetable != null) ...<Widget>[
                         OfficialTimetableEntryPoint(
                           onTap: widget.onOpenOfficialTimetable!,

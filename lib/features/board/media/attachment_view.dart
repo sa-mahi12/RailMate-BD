@@ -20,6 +20,7 @@ import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'post_attachment.dart';
+import 'provider_embed_html.dart';
 
 /// Resolves a stored object path into a public display URL.
 typedef ResolveAttachmentUrl = String? Function(String storagePath);
@@ -436,13 +437,32 @@ class BoardProviderEmbed extends StatefulWidget {
 class _BoardProviderEmbedState extends State<BoardProviderEmbed> {
   WebViewController? _controller;
   bool _failed = false;
+  bool _ready = false;
 
   void _load() {
     try {
       final WebViewController controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(const Color(0xFF000000))
-        ..loadRequest(Uri.parse(widget.embedUrl));
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onPageFinished: (_) {
+              if (mounted) setState(() => _ready = true);
+            },
+            onWebResourceError: (WebResourceError error) {
+              // Only a failure of the wrapper itself is ours to report; the
+              // provider iframe shows its own message when it cannot play.
+              if (error.isForMainFrame != true) return;
+              if (mounted) setState(() => _failed = true);
+            },
+          ),
+        )
+        // Loaded as an https document (not file://) so the provider iframe
+        // receives a real Referer; see provider_embed_html.dart.
+        ..loadHtmlString(
+          buildProviderEmbedHtml(widget.embedUrl),
+          baseUrl: providerEmbedRefererOrigin,
+        );
       setState(() => _controller = controller);
     } catch (_) {
       setState(() => _failed = true);
@@ -505,12 +525,51 @@ class _BoardProviderEmbedState extends State<BoardProviderEmbed> {
         ),
       );
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: WebViewWidget(controller: controller),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                WebViewWidget(controller: controller),
+                if (!_ready)
+                  const ColoredBox(
+                    color: Color(0xFF000000),
+                    child: Center(
+                      child: SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        // The provider can still refuse to play (region lock, offline, an
+        // owner-configured block). Keep a real way out instead of a dead
+        // black rectangle.
+        if (widget.onOpenExternally != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: widget.onOpenExternally,
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: const Text(
+                'Open in browser',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

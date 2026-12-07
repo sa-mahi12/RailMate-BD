@@ -32,6 +32,7 @@ import '../features/booking/seat_ui/seat_selection_state.dart';
 import '../features/bookings/booking_history.dart';
 import '../features/bookings/booking_history_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/project/requirements_screen.dart';
 import '../features/search/home/recent_searches_store.dart';
 import '../features/search/home/upcoming_booking.dart';
 import '../features/search/home_search_screen.dart';
@@ -468,6 +469,35 @@ class _HomeShellState extends State<HomeShell> {
   void _notice(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Opens the teacher-facing course checklist on the tab that asked for it.
+  void _openCourseGuide() {
+    final NavigatorState? nav = _keys[_index].currentState;
+    if (nav == null) return;
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) => RequirementsScreen(onOpenDemo: _openRequirementDemo),
+      ),
+    );
+  }
+
+  /// "Show me" from the checklist: close it, switch to the tab that owns the
+  /// feature, and open the feature screen when it has one.
+  void _openRequirementDemo(String key) {
+    final NavigatorState? nav = _keys[_index].currentState;
+    if (nav != null && nav.canPop()) nav.pop();
+    switch (key) {
+      case 'search':
+        setState(() => _index = 0);
+      case 'board':
+        setState(() => _index = 2);
+      case 'bookings':
+        setState(() => _index = 1);
+      case 'guide':
+        setState(() => _index = 0);
+        _keys[0].currentState?.pushNamed(AppRoutes.guide);
+    }
   }
 
   /// P43: author edit from a card menu. Opens the composer prefilled; the
@@ -1305,6 +1335,7 @@ class _HomeShellState extends State<HomeShell> {
                       ),
                     );
                   },
+                  onOpenCourseGuide: _openCourseGuide,
                 ),
               ),
             ),
@@ -1440,6 +1471,7 @@ class _HomeShellState extends State<HomeShell> {
                 root: ProfileScreen(
                   auth: widget.dependencies.auth,
                   telegram: widget.dependencies.telegramVerification,
+                  onOpenCourseGuide: _openCourseGuide,
                   onOpenMyReports: moderation == null
                       ? null
                       : () {
@@ -1507,11 +1539,11 @@ class _HomeShellState extends State<HomeShell> {
 
 /// P09 — the four contract tabs with their unselected and selected icons.
 ///
-/// Unselected icons are exactly the icons the V3 `BottomNavigationBar` used,
-/// so the resting appearance is unchanged; the filled variants only appear for
-/// the selected tab.
+/// Every glyph comes from Flutter's Material Icons pack (bundled with the app,
+/// no icon font dependency), and each one names its tab: Home is a house, not a
+/// magnifier (search belongs to the search field, not to the tab).
 const List<_ShellTab> _shellTabs = <_ShellTab>[
-  _ShellTab('Home', Icons.search, Icons.search),
+  _ShellTab('Home', Icons.home_outlined, Icons.home),
   _ShellTab(
     'Bookings',
     Icons.confirmation_number_outlined,

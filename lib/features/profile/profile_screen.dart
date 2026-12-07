@@ -19,6 +19,7 @@ import '../auth/auth_state.dart';
 import '../auth/auth_theme.dart';
 import '../auth/telegram/telegram_verification_state.dart';
 import '../auth/telegram/telegram_verify_section.dart';
+import '../project/requirements_entry_card.dart';
 
 /// Signed-in account profile driven by the shared session state.
 class ProfileScreen extends StatelessWidget {
@@ -41,6 +42,10 @@ class ProfileScreen extends StatelessWidget {
   /// P43: posts this account hid for itself (reversible, author never told).
   final VoidCallback? onOpenHiddenPosts;
 
+  /// Teacher-facing checklist. Shown for signed-in and signed-out visitors so
+  /// a demo never depends on having credentials.
+  final VoidCallback? onOpenCourseGuide;
+
   /// Route name for guard-friendly navigation (wired by F16).
   static const String routeName = '/profile';
 
@@ -53,6 +58,7 @@ class ProfileScreen extends StatelessWidget {
     this.onOpenModeration,
     this.onOpenStaffAdmin,
     this.onOpenHiddenPosts,
+    this.onOpenCourseGuide,
   });
 
   void _openKeySetup(BuildContext context) {
@@ -73,13 +79,24 @@ class ProfileScreen extends StatelessWidget {
         builder: (BuildContext context, _) {
           final user = auth.user;
           if (user == null) {
-            return const Center(
+            return Center(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(24),
-                child: EmptyState(
-                  icon: Icons.account_circle_outlined,
-                  title: 'Not signed in',
-                  message: 'Sign in to see your profile.',
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: <Widget>[
+                    const EmptyState(
+                      icon: Icons.account_circle_outlined,
+                      title: 'Not signed in',
+                      message: 'Sign in to see your profile.',
+                    ),
+                    if (onOpenCourseGuide != null) ...<Widget>[
+                      const SizedBox(height: 16),
+                      CourseRequirementsEntryCard(
+                        onTap: onOpenCourseGuide!,
+                        compact: true,
+                      ),
+                    ],
+                  ],
                 ),
               ),
             );
@@ -202,10 +219,17 @@ class ProfileScreen extends StatelessWidget {
                     onOpenBlockedUsers != null ||
                     onOpenHiddenPosts != null ||
                     onOpenModeration != null ||
-                    onOpenStaffAdmin != null) ...<Widget>[
+                    onOpenStaffAdmin != null ||
+                    onOpenCourseGuide != null) ...<Widget>[
                   AuthSheet(
                     child: Column(
                       children: <Widget>[
+                        if (onOpenCourseGuide != null)
+                          _SafetyRow(
+                            icon: Icons.checklist_rtl,
+                            label: 'Course requirements (demo guide)',
+                            onTap: onOpenCourseGuide!,
+                          ),
                         if (onOpenMyReports != null)
                           _SafetyRow(
                             icon: Icons.flag_outlined,

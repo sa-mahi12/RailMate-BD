@@ -4,70 +4,54 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RailMate BD — Station Guide (DEMONSTRATION ONLY)</title>
-  <!-- F15: styling compiled from the real SCSS source web-guide/guide.scss
-       via `npx -p sass sass web-guide/guide.scss web-guide/styles.css`.
-       Both files are committed; this page links the compiled CSS only. -->
+  <!-- Styling is compiled from web-guide/guide.scss by dart-sass; the compiled
+       styles.css is committed next to it and is the only stylesheet linked. -->
   <link rel="stylesheet" href="styles.css" />
-  <!-- F15 CDN: Leaflet 1.9.4 map (OpenStreetMap tiles). No live GPS — the
-       map is centered on static demonstration coordinates per station. -->
+  <!-- Interactive map library (OpenStreetMap tiles). -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
   <header class="guide-header">
     <h1 id="station-title">Station Guide</h1>
-    <p class="demo-banner">DEMONSTRATION ONLY — demo data, static coordinates, no live GPS</p>
+    <p class="demo-banner">DEMONSTRATION ONLY — sample station information, no live departures</p>
   </header>
 
   <main class="guide-main">
     <section class="card" id="station-select">
-      <h2>Choose a station</h2>
-      <p>One parameterized page drives all demo stations via <code>?station=CODE</code>
-        (default <code>DAC</code>). The Flutter WebView calls
-        <code>window.RailMateGuide.showStation(code)</code> after load.</p>
+      <h2>Pick a station</h2>
+      <p>Tap a code to switch stations.</p>
       <div class="station-picker" id="station-picker" role="group" aria-label="Demo stations"></div>
     </section>
 
     <section class="card" id="overview">
-      <h2>Overview</h2>
+      <h2>At a glance</h2>
       <p id="overview-text">Loading…</p>
       <ul class="fact-chips" id="facility-chips"></ul>
     </section>
 
     <section class="card" id="quick-info">
-      <h2>Quick Information</h2>
+      <h2>Good to know</h2>
       <p id="quick-text">Loading…</p>
     </section>
 
     <section class="card" id="map-card">
-      <h2>Map</h2>
+      <h2>Where it is</h2>
       <div id="map" aria-label="Station map"></div>
       <p class="coords-note" id="coords-note"></p>
       <p class="fallback-note" id="map-fallback" hidden>
-        Map library (Leaflet CDN) did not load — you appear to be offline.
-        The station coordinates are listed above. No map is faked.
+        The map needs a network connection. The coordinates above still work.
       </p>
     </section>
 
     <section class="card" id="video-card">
-      <h2>Video</h2>
-      <p>Licensed video (R-09): <strong>“Cox'sBazar Express Train”</strong>, a
-        Bangladesh railway clip by <strong>Frameofashik</strong> on Wikimedia
-        Commons, <strong>CC BY-SA 4.0</strong>. A copy of Commons' 480p VP9
-        transcode (4 MB) ships inside the app and is played by the page's own
-        HTML5 player, so the clip starts with no network and no third-party
-        script; DEMONSTRATION ONLY.</p>
+      <h2>Train ride video</h2>
+      <p>A short Bangladesh railway clip from Wikimedia Commons
+        (CC BY-SA 4.0, Frameofashik). It is bundled with the app, so it plays
+        without a network connection. DEMONSTRATION ONLY — third-party clip,
+        not part of the app.</p>
       <div class="video-wrap">
-        <!-- F15: a YouTube iframe was tried first. The video itself is
-             embeddable (oEmbed 200, playableInEmbed=true) but YouTube rejects
-             the player with "Error 153" when the page runs from
-             file:///android_asset (no valid HTTP Referer), which is exactly how
-             the app loads this page. Streaming the Commons file instead was
-             also tried and is not dependable: Wikimedia answered this WebView
-             with HTTP 403 + text/html (rate limiting), which Chromium blocks as
-             net::ERR_BLOCKED_BY_ORB, so the element died ~200 ms after
-             loadstart. The same 480p file is therefore bundled as an asset
-             (unmodified, attribution below) and plays from
-             file:///android_asset with no range requests at all. -->
+        <!-- Bundled copy of Commons' 480p WebM transcode: no range requests,
+             no third-party script, plays from file:// inside the WebView. -->
         <video id="rail-video"
           controls
           playsinline
@@ -81,41 +65,33 @@
           Your WebView cannot play this video.
         </video>
       </div>
-      <!-- F15: the WebView ignored muted autoplay and taps on the native media
-           overlay, and an overlay drawn on top of the player is hidden by the
-           video surface, so the control sits BESIDE the player instead. A DOM
-           click is a real user activation, which lets guide.js call
-           video.play() and start the clip (muted; sound needs unmute). -->
+      <!-- The control sits beside the player: the WebView draws the video in
+           its own surface above DOM overlays, so an overlay is invisible. A
+           DOM click is a real user activation, which lets guide.js start it. -->
       <div class="video-controls">
         <button id="rail-video-play" class="video-play" type="button"
           aria-label="Play the station guide video">Play video</button>
       </div>
-      <p class="fallback-note" id="video-fallback">If the player stays blank,
-        press play once. The clip is bundled with the app, so it needs no
-        network. Source:
+      <p class="fallback-note" id="video-fallback">If the picture stays black,
+        press Play once. Source:
         <a href="https://commons.wikimedia.org/wiki/File:Cox%27sBazar_Express_Train.webm">Wikimedia Commons</a>
         (CC BY-SA 4.0, Frameofashik; unmodified copy in
-        <code>web-guide/media/</code>). The map still needs network for tiles.
-        DEMONSTRATION ONLY.</p>
+        <code>web-guide/media/</code>). DEMONSTRATION ONLY.</p>
     </section>
 
     <section class="card" id="animation-note">
-      <h2>About this page</h2>
-      <p class="placeholder-note">Cards animate in with GSAP (CDN) when network is
-        available; without it the content renders statically — no animation is
-        faked. Map tiles © OpenStreetMap contributors.</p>
+      <h2>Credits</h2>
+      <p class="placeholder-note">Map tiles © OpenStreetMap contributors.
+        Cards animate in when the animation library is reachable; otherwise
+        the content simply appears.</p>
     </section>
   </main>
 
-  <!-- F15 CDN: GSAP 3.12.5 entrance animation. Page works without it (static
-       fallback in guide.js); nothing is claimed when the CDN is unreachable. -->
+  <!-- GSAP 3.12.5 entrance animation. The page works without it. -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <!-- F15 CDN: Leaflet 1.9.4 interactive map library. -->
+  <!-- Leaflet 1.9.4 interactive map library. -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- P41: optional Google Maps provider selection. No key is bundled: the
-       Flutter WebView injects window.RAILMATE_WEB_CONFIG only when the build
-       supplied --dart-define=GOOGLE_MAPS_KEY. Without it this file is inert
-       and the Leaflet/OSM map above is the renderer. -->
+  <!-- Optional Google Maps provider: inert unless the build injected a key. -->
   <script src="map-provider.js"></script>
   <script src="guide.js"></script>
 </body>
