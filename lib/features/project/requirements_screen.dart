@@ -104,7 +104,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '$inApp of ${courseRequirements.length} run in the app',
+            '$inApp of ${courseRequirements.length} are marked “In the app”',
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,

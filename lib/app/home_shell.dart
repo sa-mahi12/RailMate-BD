@@ -494,9 +494,15 @@ class _HomeShellState extends State<HomeShell> {
         setState(() => _index = 2);
       case 'bookings':
         setState(() => _index = 1);
+      case 'profile':
+        setState(() => _index = 3);
       case 'guide':
         setState(() => _index = 0);
         _keys[0].currentState?.pushNamed(AppRoutes.guide);
+      case 'ai':
+        _keys[_index].currentState?.pushNamed(AppRoutes.keySetup);
+      case 'signup':
+        _keys[_index].currentState?.pushNamed(AppRoutes.register);
     }
   }
 
@@ -1542,9 +1548,10 @@ class _HomeShellState extends State<HomeShell> {
 
 /// P09 — the four contract tabs with their unselected and selected icons.
 ///
-/// Every glyph comes from Flutter's Material Icons pack (bundled with the app,
-/// no icon font dependency), and each one names its tab: Home is a house, not a
-/// magnifier (search belongs to the search field, not to the tab).
+/// Every glyph comes from Flutter's built-in Material Icons font (bundled via
+/// `uses-material-design: true`, no third-party icon package), and each one
+/// names its tab: Home is a house, not a magnifier (search belongs to the
+/// search field, not to the tab).
 const List<_ShellTab> _shellTabs = <_ShellTab>[
   _ShellTab('Home', Icons.home_outlined, Icons.home),
   _ShellTab(

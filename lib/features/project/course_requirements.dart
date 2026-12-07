@@ -107,6 +107,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'Bookings → Sign in → Create account → Username field (it answers as '
         'you type).',
     status: RequirementStatus.inApp,
+    demoKey: 'signup',
   ),
   CourseRequirement(
     number: 5,
@@ -118,6 +119,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'app shows only a masked number.',
     whereToLook: 'Profile → Verify with Telegram → share contact in Telegram.',
     status: RequirementStatus.substituted,
+    demoKey: 'profile',
     note:
         'Telegram contact-sharing replaces SMS OTP because no SMS provider '
         'account exists. Method is recorded as telegram_contact; no SMS is '
@@ -200,6 +202,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'security ties rows to auth.uid(), and signing out clears the session.',
     whereToLook: 'Profile → Sign in / Sign out; the session survives restarts.',
     status: RequirementStatus.inApp,
+    demoKey: 'profile',
   ),
   CourseRequirement(
     number: 12,
@@ -341,10 +344,12 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     whereToLook:
         'Board → New post → write a draft → Improve wording (needs your own '
         'OpenRouter key in AI settings).',
-    status: RequirementStatus.outside,
+    status: RequirementStatus.inApp,
+    demoKey: 'ai',
     note:
-        'Code-complete and unit-tested. A live model call needs a real user '
-        'key entered in the app; nothing here claims a response without one.',
+        'Code-complete and unit-tested, and the key screen is one tap away. A '
+        'live model call needs a real user key entered in the app; nothing '
+        'here claims a response without one.',
   ),
   CourseRequirement(
     number: 24,

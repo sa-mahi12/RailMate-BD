@@ -36,6 +36,9 @@ void main() {
         'bookings',
         'guide',
         'video',
+        'ai',
+        'signup',
+        'profile',
       };
       for (final CourseRequirement r in courseRequirements) {
         if (r.demoKey == null) continue;
@@ -50,7 +53,7 @@ void main() {
       expect(tbd.status, RequirementStatus.outside);
       expect(tbd.howMet.toLowerCase(), contains('not implemented'));
       // 17 rows are reachable in this build; the rest are declared above.
-      expect(inAppRequirementCount(), 17);
+      expect(inAppRequirementCount(), 18);
     });
   });
 
@@ -63,7 +66,7 @@ void main() {
       );
 
       expect(
-        find.text('${inAppRequirementCount()} of 24 run in the app'),
+        find.text('${inAppRequirementCount()} of 24 are marked “In the app”'),
         findsOneWidget,
       );
 
@@ -128,6 +131,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(opened, <String>['board']);
+    });
+
+    testWidgets('fits a 320 px phone and expands without overflow', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(home: RequirementsScreen(onOpenDemo: (_) {})),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ERD deliverable'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('What was asked'.toUpperCase()), findsOneWidget);
     });
   });
 }
