@@ -632,7 +632,7 @@ class _RelationCard extends StatelessWidget {
                 Expanded(
                   flex: 3,
                   child: Text(
-                    column.isNote ? column.name : column.name,
+                    column.name,
                     style: TextStyle(
                       fontSize: 12,
                       fontStyle: column.isNote
@@ -869,35 +869,36 @@ class _ErdPainter extends CustomPainter {
     for (final ErdOp op in ops) {
       switch (op) {
         case ErdRectOp():
-          final Paint paint = Paint()
-            ..style = op.fill != null && op.stroke != null
-                ? PaintingStyle.fill
-                : op.fill != null
-                ? PaintingStyle.fill
-                : PaintingStyle.stroke
-            ..color = op.fill ?? op.stroke ?? const Color(0xFF000000)
-            ..strokeWidth = op.strokeWidth;
           final Rect rect = Rect.fromLTWH(op.x, op.y, op.w, op.h);
           final RRect rrect = RRect.fromRectAndRadius(
             rect,
             Radius.circular(op.radius),
           );
-          if (op.dash == null) {
-            canvas.drawRRect(rrect, paint);
-          } else {
-            canvas.drawPath(
-              _dashed(Path()..addRRect(rrect), op.dash!),
-              paint..style = PaintingStyle.stroke,
-            );
-          }
-          if (op.fill != null && op.stroke != null) {
+          // Fill and stroke are separate operations, exactly as the PDF writes
+          // them. A dashed box must still be filled, and its outline must stay
+          // dashed; drawing them in one paint made read-only views look like
+          // tables.
+          if (op.fill != null) {
             canvas.drawRRect(
               rrect,
               Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = op.strokeWidth
-                ..color = op.stroke!,
+                ..style = PaintingStyle.fill
+                ..color = op.fill!,
             );
+          }
+          if (op.stroke != null) {
+            final Paint outline = Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = op.strokeWidth
+              ..color = op.stroke!;
+            if (op.dash == null) {
+              canvas.drawRRect(rrect, outline);
+            } else {
+              canvas.drawPath(
+                _dashed(Path()..addRRect(rrect), op.dash!),
+                outline,
+              );
+            }
           }
         case ErdLineOp():
           final Paint paint = Paint()

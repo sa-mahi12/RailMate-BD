@@ -49,11 +49,21 @@ where con.contype = 'f' and n.nspname = 'public';
 ```
 
 Then update `capturedOn` and the `facts` block (`relrowsecurity` count,
-`pg_policies`, `pg_proc`) and re-run the generator. `test/erd_screen_test.dart`
-checks that every relation in `schema.json` is drawn on the map page, that every
-foreign key names a relation that exists, that each page is the page the PDF
-prints, and that nothing is drawn outside the page - so a stale asset fails CI
-rather than the demo.
+`pg_policies`, `pg_proc`, non-internal `pg_trigger`) and re-run the generator.
+`schema.json` was last checked against the live project through the Supabase MCP
+server (the same `pg_class` / `pg_attribute` / `pg_constraint` reads shown above,
+plus `pg_index` for the `pk`/`uq` flags), so the diagram describes the database
+that actually serves the app rather than the migration drafts.
+
+Only a non-partial single-column unique index is marked `uq`: the partial
+indexes (`phone_verifications_one_active_per_user`, `trips_demo_key_unique`, …)
+are rules about rows in a state, not table-wide uniqueness, and drawing them as
+UQ would overstate the schema.
+
+`test/erd_screen_test.dart` checks that every relation in `schema.json` is drawn
+on the map page, that every foreign key names a relation that exists, that each
+page is the page the PDF prints, and that nothing is drawn outside the page - so
+a stale asset fails CI rather than the demo.
 
 `docs/qa/requirements-demo.md` records what the artifact is for and where the
 app shows it.

@@ -83,7 +83,7 @@ class _GuideWebViewScreenState extends State<GuideWebViewScreen> {
             if (error.isForMainFrame ?? false) {
               // Consumer gate: the platform error description never reaches
               // the UI — the offline message below is the whole story.
-              setState(() => _loadFailed = true);
+              if (mounted) setState(() => _loadFailed = true);
             }
           },
           // The guide is a bundled document. A link inside it (the OSM

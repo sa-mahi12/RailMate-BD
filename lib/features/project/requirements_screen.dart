@@ -85,6 +85,10 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
           const SizedBox(height: 12),
           for (final CourseRequirement requirement in rows) ...<Widget>[
             _RequirementCard(
+              // Filtering swaps which requirement sits at each index; without
+              // a key the ExpansionTile would keep the previous row's open
+              // state and show a card nobody tapped.
+              key: ValueKey<String>(requirement.id),
               requirement: requirement,
               onOpenDemo: requirement.demoKey == null
                   ? null
@@ -175,7 +179,11 @@ class _RequirementCard extends StatelessWidget {
   final CourseRequirement requirement;
   final VoidCallback? onOpenDemo;
 
-  const _RequirementCard({required this.requirement, this.onOpenDemo});
+  const _RequirementCard({
+    super.key,
+    required this.requirement,
+    this.onOpenDemo,
+  });
 
   static const Color _teal = Color(0xFF0E5A66);
 

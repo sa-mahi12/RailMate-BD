@@ -4,15 +4,15 @@
   "schema": "public",
   "capturedOn": "2026-12-07",
   "source": "pg_catalog / information_schema on the hosted Supabase project (public schema)",
-  "note": "29 relations = 27 tables + 2 views. Column lines are 'name type [flags]'; flags are pk (primary key) and uq (single-column unique). Foreign keys to auth.users are drawn as an external box.",
+  "note": "30 relations = 27 tables + 2 views + the external auth.users box. Column lines are 'name type [flags]'; flags are pk (primary key) and uq (single-column unique constraint; partial unique indexes are not marked). Foreign keys to auth.users are drawn as an external box.",
   "facts": [
     ["Tables", "27"],
     ["Views", "2"],
     ["Foreign keys", "45"],
     ["Tables with row level security", "27 of 27"],
     ["Row level security policies", "50"],
-    ["Functions", "28"],
-    ["Triggers", "19"],
+    ["Functions", "47"],
+    ["Triggers", "23"],
     ["Areas", "5 + the external auth schema"]
   ],
   "groups": {
@@ -439,7 +439,7 @@
     ["user_reports", "reported_user_id", "profiles", "id"],
     ["user_reports", "reporter_id", "profiles", "id"],
     ["user_sanctions", "issued_by", "auth.users", "id"],
-    ["user_sanctions", "user_id", "auth.users", "id"],
+    ["user_sanctions", "user_id", "profiles", "id"],
     ["usernames", "user_id", "profiles", "id"]
   ]
 }

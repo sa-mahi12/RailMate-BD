@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 16184 >>
+<< /Length 16265 >>
 stream
 q
 0.97 0.98 0.98 rg
@@ -161,7 +161,7 @@ BT
 /F1 8.4 Tf
 0.42 0.5 0.54 rg
 1 0 0 1 632 609.1 Tm
-(27 of the 45 foreign keys end in this panel; the rest join tables inside an area and are drawn on pages 2-6.) Tj
+(27 of the 45 foreign keys end in this panel; the rest are inside an area, or listed at the foot of the detail page they cross.) Tj
 ET
 q
 0.97 0.98 0.98 rg
@@ -728,22 +728,22 @@ ET
 q
 0.38 0.46 0.5 RG
 1.1 w 1 J
-1138 979 m 1088 979 l S
+1138 919 m 1088 919 l S
 Q
 q
 0.38 0.46 0.5 RG
 0.8 w 1 J
-1088 979 m 1094.06 982.5 l S
+1088 919 m 1094.06 922.5 l S
 Q
 q
 0.38 0.46 0.5 RG
 0.8 w 1 J
-1088 979 m 1094.06 975.5 l S
+1088 919 m 1094.06 915.5 l S
 Q
 BT
 /F2 9 Tf
 0.16 0.38 0.72 rg
-1 0 0 1 1102.91 988 Tm
+1 0 0 1 1102.91 928 Tm
 (9 FK) Tj
 ET
 q
@@ -897,9 +897,9 @@ BT
 ET
 BT
 /F2 9.4 Tf
-0.62 0.15 0.18 rg
+0.05 0.35 0.4 rg
 1 0 0 1 232 683 Tm
-(Auth) Tj
+(Accounts) Tj
 ET
 BT
 /F2 9.4 Tf
@@ -926,9 +926,9 @@ BT
 ET
 BT
 /F2 9.4 Tf
-0.05 0.35 0.4 rg
+0.62 0.15 0.18 rg
 1 0 0 1 232 660 Tm
-(Accounts) Tj
+(Auth) Tj
 ET
 BT
 /F2 9.4 Tf
@@ -1113,120 +1113,120 @@ ET
 q
 0.62 0.68 0.71 RG
 0.9 w 1 J
-46 259 m 1638 259 l S
+46 241.78 m 1638 241.78 l S
 Q
 BT
 /F2 9 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 46 241 Tm
+1 0 0 1 46 223.78 Tm
 (AT A GLANCE) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 46 213 Tm
+1 0 0 1 46 195.78 Tm
 (27) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 46 196 Tm
+1 0 0 1 46 178.78 Tm
 (Tables) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 444 213 Tm
+1 0 0 1 444 195.78 Tm
 (2) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 444 196 Tm
+1 0 0 1 444 178.78 Tm
 (Views) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 842 213 Tm
+1 0 0 1 842 195.78 Tm
 (45) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 842 196 Tm
+1 0 0 1 842 178.78 Tm
 (Foreign keys) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 1240 213 Tm
+1 0 0 1 1240 195.78 Tm
 (27 of 27) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 1240 196 Tm
+1 0 0 1 1240 178.78 Tm
 (Tables with row level security) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 46 157 Tm
+1 0 0 1 46 139.78 Tm
 (50) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 46 140 Tm
+1 0 0 1 46 122.78 Tm
 (Row level security policies) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 444 157 Tm
-(28) Tj
+1 0 0 1 444 139.78 Tm
+(47) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 444 140 Tm
+1 0 0 1 444 122.78 Tm
 (Functions) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 842 157 Tm
-(19) Tj
+1 0 0 1 842 139.78 Tm
+(23) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 842 140 Tm
+1 0 0 1 842 122.78 Tm
 (Triggers) Tj
 ET
 BT
 /F2 20 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 1240 157 Tm
+1 0 0 1 1240 139.78 Tm
 (5 + the external auth schema) Tj
 ET
 BT
 /F1 8.6 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 1240 140 Tm
+1 0 0 1 1240 122.78 Tm
 (Areas) Tj
 ET
 BT
 /F2 9 Tf
 0.42 0.5 0.54 rg
-1 0 0 1 46 91 Tm
+1 0 0 1 46 87.78 Tm
 (THE PAGES THAT FOLLOW) Tj
 ET
 BT
 /F1 9 Tf
 0.1 0.16 0.2 rg
-1 0 0 1 46 71 Tm
+1 0 0 1 46 69.78 Tm
 (2 Accounts and staff roles  |  3 Stations, trips and bookings  |  4 Journey Board  |  5 Moderation  |  6 Verification and views  |  7 every foreign key and the schema facts) Tj
 ET
 BT
@@ -4541,7 +4541,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1684 1191] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 15492 >>
+<< /Length 15490 >>
 stream
 q
 1 0.98 0.98 rg
@@ -5793,7 +5793,7 @@ BT
 /F1 8.6 Tf
 0.1 0.16 0.2 rg
 1 0 0 1 842 70 Tm
-(user_sanctions.user_id  ->  auth.users.id) Tj
+(user_sanctions.user_id  ->  profiles.id) Tj
 ET
 BT
 /F2 19 Tf
@@ -6603,7 +6603,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1684 1191] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
 endobj
 17 0 obj
-<< /Length 10589 >>
+<< /Length 10587 >>
 stream
 BT
 /F2 10 Tf
@@ -6878,7 +6878,7 @@ BT
 /F1 10 Tf
 0.1 0.16 0.2 rg
 1 0 0 1 838 716 Tm
-(user_sanctions.user_id  ->  auth.users.id) Tj
+(user_sanctions.user_id  ->  profiles.id) Tj
 ET
 BT
 /F1 10 Tf
@@ -6901,13 +6901,13 @@ BT
 /F1 9.6 Tf
 0.1 0.16 0.2 rg
 1 0 0 1 46 590 Tm
-(auth.users  -  1 cols, 0 out, 15 in) Tj
+(auth.users  -  1 cols, 0 out, 14 in) Tj
 ET
 BT
 /F2 9.6 Tf
 0.1 0.16 0.2 rg
 1 0 0 1 46 569 Tm
-(profiles  -  3 cols, 1 out, 12 in) Tj
+(profiles  -  3 cols, 1 out, 13 in) Tj
 ET
 BT
 /F2 9.6 Tf
@@ -7164,7 +7164,7 @@ BT
 /F2 11 Tf
 0.1 0.16 0.2 rg
 1 0 0 1 1625.4 861 Tm
-(28) Tj
+(47) Tj
 ET
 BT
 /F1 9.6 Tf
@@ -7176,7 +7176,7 @@ BT
 /F2 11 Tf
 0.1 0.16 0.2 rg
 1 0 0 1 1625.4 835 Tm
-(19) Tj
+(23) Tj
 ET
 BT
 /F1 9.6 Tf
@@ -7285,21 +7285,21 @@ xref
 0000000162 00000 n 
 0000000259 00000 n 
 0000000361 00000 n 
-0000016598 00000 n 
-0000016736 00000 n 
-0000026241 00000 n 
-0000026379 00000 n 
-0000040151 00000 n 
-0000040290 00000 n 
-0000057189 00000 n 
-0000057329 00000 n 
-0000072875 00000 n 
-0000073015 00000 n 
-0000082982 00000 n 
-0000083122 00000 n 
-0000093765 00000 n 
+0000016679 00000 n 
+0000016817 00000 n 
+0000026322 00000 n 
+0000026460 00000 n 
+0000040232 00000 n 
+0000040371 00000 n 
+0000057270 00000 n 
+0000057410 00000 n 
+0000072954 00000 n 
+0000073094 00000 n 
+0000083061 00000 n 
+0000083201 00000 n 
+0000093842 00000 n 
 trailer
 << /Size 19 /Root 1 0 R >>
 startxref
-93905
+93982
 %%EOF

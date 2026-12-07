@@ -732,7 +732,7 @@ def build_map(model, page_no, page_total):
     # Arrows, one per area, labelled with how many keys reach the core.
     arrow(canvas, [(MARGIN + 500, rail_y + 46), (core_x, rail_y + 46)],
           "%d FK" % to_core("rail"), color=GROUP_COLORS["rail"], label_above=True)
-    arrow(canvas, [(1138, board_y + 40), (core_x + core_w, board_y + 40)],
+    arrow(canvas, [(1138, core_y + 40), (core_x + core_w, core_y + 40)],
           "%d FK" % to_core("board"), color=GROUP_COLORS["board"], label_above=True)
     arrow(canvas, [(1138, mod_y + 40), (core_x + core_w, mod_y + 40)],
           "%d FK" % to_core("moderation"), color=GROUP_COLORS["moderation"], label_above=True)
@@ -791,9 +791,10 @@ def build_map(model, page_no, page_total):
     for i, line in enumerate(reading):
         canvas.text(table_x, guide_y + 30 + i * 17.0, line, 9.0, False, INK, width=table_w)
 
-    # Facts strip along the bottom.
+    # Facts strip along the bottom. It starts below the lowest card, so the
+    # divider cannot be drawn through the views card when its note wraps.
     facts = model.schema.get("facts") or []
-    facts_y = 948.0
+    facts_y = max(948.0, views_y + views_h + 24)
     canvas.line(MARGIN, facts_y - 16, PAGE_W - MARGIN, facts_y - 16, FAINT, 0.9)
     canvas.text(MARGIN, facts_y + 2, "AT A GLANCE", 9.0, True, MUTED)
     per_row = 4
@@ -805,13 +806,13 @@ def build_map(model, page_no, page_total):
         canvas.text(fx, fy + 17, label, 8.6, False, MUTED, width=col_w - 16)
 
     # How to read the rest.
-    canvas.text(MARGIN, facts_y + 152, "THE PAGES THAT FOLLOW", 9.0, True, MUTED)
+    canvas.text(MARGIN, facts_y + 138, "THE PAGES THAT FOLLOW", 9.0, True, MUTED)
     guide = (
         "2 Accounts and staff roles  |  3 Stations, trips and bookings  |  "
         "4 Journey Board  |  5 Moderation  |  6 Verification and views  |  "
         "7 every foreign key and the schema facts"
     )
-    canvas.text(MARGIN, facts_y + 172, guide, 9.0, False, INK, width=PAGE_W - 2 * MARGIN)
+    canvas.text(MARGIN, facts_y + 156, guide, 9.0, False, INK, width=PAGE_W - 2 * MARGIN)
 
     draw_chrome(
         canvas,
@@ -877,8 +878,9 @@ def draw_core_card(canvas, model, x, y, w, h):
     canvas.text(
         x + 14,
         cursor,
-        "%d of the %d foreign keys end in this panel; the rest join tables inside "
-        "an area and are drawn on pages 2-6." % (ending_here, len(model.fks)),
+        "%d of the %d foreign keys end in this panel; the rest are inside an "
+        "area, or listed at the foot of the detail page they cross."
+        % (ending_here, len(model.fks)),
         8.4,
         False,
         MUTED,

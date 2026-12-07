@@ -36,8 +36,8 @@ live schema: 27 tables, 2 views, 45 foreign keys.
 
 - **Page 1, schema map.** One card per area listing its tables and column
   counts, five labelled arrows for the keys that reach accounts/auth, a table
-  of all eight area-to-area key pairs, and the verified counts (27/27 tables
-  with RLS, 50 policies, 28 functions, 19 triggers).
+  of all eight area-to-area key pairs, and the counts read from the live
+  catalog (27/27 tables with RLS, 50 policies, 47 functions, 23 triggers).
 - **Pages 2-6, one area each.** Every column, with PK/UQ marks; keys inside the
   area are drawn as orthogonal connectors routed through the gutter, so no line
   crosses a table. Keys that leave the page are listed at the bottom.

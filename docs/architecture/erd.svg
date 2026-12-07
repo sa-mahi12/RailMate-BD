@@ -22,7 +22,7 @@
 <text x="632" y="531.9" font-size="9.8" fill="#9e262e" font-weight="bold">auth.users</text>
 <text x="1056.48" y="531.9" font-size="8.2" fill="#6b808a">1 col</text>
 <text x="632" y="559.9" font-size="8.4" fill="#6b808a">Every profile id is an auth user id. The app never writes here.</text>
-<text x="632" y="581.9" font-size="8.4" fill="#6b808a">27 of the 45 foreign keys end in this panel; the rest join tables inside an area and are drawn on pages 2-6.</text>
+<text x="632" y="581.9" font-size="8.4" fill="#6b808a">27 of the 45 foreign keys end in this panel; the rest are inside an area, or listed at the foot of the detail page they cross.</text>
 <rect x="46" y="232" width="500" height="163" fill="#f7fbf9" rx="8" stroke="#98cbb6" stroke-width="1"/>
 <rect x="46" y="232" width="500" height="42" fill="#dfefe8" rx="8"/>
 <rect x="46" y="266" width="500" height="8" fill="#dfefe8"/>
@@ -103,10 +103,10 @@
 <line x1="618" y1="278" x2="611.94" y2="281.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
 <line x1="618" y1="278" x2="611.94" y2="274.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
 <text x="571.91" y="269" font-size="9" fill="#1a8c5c" font-weight="bold">1 FK</text>
-<line x1="1138" y1="212" x2="1088" y2="212" stroke="#617580" stroke-width="1.1" stroke-linecap="round"/>
-<line x1="1088" y1="212" x2="1094.06" y2="208.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
-<line x1="1088" y1="212" x2="1094.06" y2="215.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
-<text x="1102.91" y="203" font-size="9" fill="#2961b8" font-weight="bold">9 FK</text>
+<line x1="1138" y1="272" x2="1088" y2="272" stroke="#617580" stroke-width="1.1" stroke-linecap="round"/>
+<line x1="1088" y1="272" x2="1094.06" y2="268.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
+<line x1="1088" y1="272" x2="1094.06" y2="275.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
+<text x="1102.91" y="263" font-size="9" fill="#2961b8" font-weight="bold">9 FK</text>
 <line x1="1138" y1="440" x2="1088" y2="440" stroke="#617580" stroke-width="1.1" stroke-linecap="round"/>
 <line x1="1088" y1="440" x2="1094.06" y2="436.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
 <line x1="1088" y1="440" x2="1094.06" y2="443.5" stroke="#617580" stroke-width="0.8" stroke-linecap="round"/>
@@ -134,12 +134,12 @@
 <line x1="46" y1="492" x2="546" y2="492" stroke="#f6f9fa" stroke-width="0.6" stroke-linecap="round"/>
 <text x="46" y="508" font-size="9.4" fill="#cc6b1a" font-weight="bold">Moderation</text>
 <text x="196" y="508" font-size="9.4" fill="#6b808a">-&gt;</text>
-<text x="232" y="508" font-size="9.4" fill="#9e262e" font-weight="bold">Auth</text>
+<text x="232" y="508" font-size="9.4" fill="#0d5966" font-weight="bold">Accounts</text>
 <text x="540.62" y="508" font-size="9.4" fill="#1a2933" font-weight="bold">5</text>
 <line x1="46" y1="515" x2="546" y2="515" stroke="#f6f9fa" stroke-width="0.6" stroke-linecap="round"/>
 <text x="46" y="531" font-size="9.4" fill="#cc6b1a" font-weight="bold">Moderation</text>
 <text x="196" y="531" font-size="9.4" fill="#6b808a">-&gt;</text>
-<text x="232" y="531" font-size="9.4" fill="#0d5966" font-weight="bold">Accounts</text>
+<text x="232" y="531" font-size="9.4" fill="#9e262e" font-weight="bold">Auth</text>
 <text x="540.62" y="531" font-size="9.4" fill="#1a2933" font-weight="bold">4</text>
 <line x1="46" y1="538" x2="546" y2="538" stroke="#f6f9fa" stroke-width="0.6" stroke-linecap="round"/>
 <text x="46" y="554" font-size="9.4" fill="#2961b8" font-weight="bold">Board</text>
@@ -171,26 +171,26 @@
 <text x="46" y="781" font-size="9" fill="#1a2933">The table above lists all eight area-to-area pairs in full.</text>
 <text x="46" y="798" font-size="9" fill="#1a2933">Solid boxes are tables. Dashed boxes are the two read-only views and the</text>
 <text x="46" y="815" font-size="9" fill="#1a2933">external auth table. PK and UQ mark primary and single-column unique keys.</text>
-<line x1="46" y1="932" x2="1638" y2="932" stroke="#9eadb5" stroke-width="0.9" stroke-linecap="round"/>
-<text x="46" y="950" font-size="9" fill="#6b808a" font-weight="bold">AT A GLANCE</text>
-<text x="46" y="978" font-size="20" fill="#1a2933" font-weight="bold">27</text>
-<text x="46" y="995" font-size="8.6" fill="#6b808a">Tables</text>
-<text x="444" y="978" font-size="20" fill="#1a2933" font-weight="bold">2</text>
-<text x="444" y="995" font-size="8.6" fill="#6b808a">Views</text>
-<text x="842" y="978" font-size="20" fill="#1a2933" font-weight="bold">45</text>
-<text x="842" y="995" font-size="8.6" fill="#6b808a">Foreign keys</text>
-<text x="1240" y="978" font-size="20" fill="#1a2933" font-weight="bold">27 of 27</text>
-<text x="1240" y="995" font-size="8.6" fill="#6b808a">Tables with row level security</text>
-<text x="46" y="1034" font-size="20" fill="#1a2933" font-weight="bold">50</text>
-<text x="46" y="1051" font-size="8.6" fill="#6b808a">Row level security policies</text>
-<text x="444" y="1034" font-size="20" fill="#1a2933" font-weight="bold">28</text>
-<text x="444" y="1051" font-size="8.6" fill="#6b808a">Functions</text>
-<text x="842" y="1034" font-size="20" fill="#1a2933" font-weight="bold">19</text>
-<text x="842" y="1051" font-size="8.6" fill="#6b808a">Triggers</text>
-<text x="1240" y="1034" font-size="20" fill="#1a2933" font-weight="bold">5 + the external auth schema</text>
-<text x="1240" y="1051" font-size="8.6" fill="#6b808a">Areas</text>
-<text x="46" y="1100" font-size="9" fill="#6b808a" font-weight="bold">THE PAGES THAT FOLLOW</text>
-<text x="46" y="1120" font-size="9" fill="#1a2933">2 Accounts and staff roles  |  3 Stations, trips and bookings  |  4 Journey Board  |  5 Moderation  |  6 Verification and views  |  7 every foreign key and the schema facts</text>
+<line x1="46" y1="949.22" x2="1638" y2="949.22" stroke="#9eadb5" stroke-width="0.9" stroke-linecap="round"/>
+<text x="46" y="967.22" font-size="9" fill="#6b808a" font-weight="bold">AT A GLANCE</text>
+<text x="46" y="995.22" font-size="20" fill="#1a2933" font-weight="bold">27</text>
+<text x="46" y="1012.22" font-size="8.6" fill="#6b808a">Tables</text>
+<text x="444" y="995.22" font-size="20" fill="#1a2933" font-weight="bold">2</text>
+<text x="444" y="1012.22" font-size="8.6" fill="#6b808a">Views</text>
+<text x="842" y="995.22" font-size="20" fill="#1a2933" font-weight="bold">45</text>
+<text x="842" y="1012.22" font-size="8.6" fill="#6b808a">Foreign keys</text>
+<text x="1240" y="995.22" font-size="20" fill="#1a2933" font-weight="bold">27 of 27</text>
+<text x="1240" y="1012.22" font-size="8.6" fill="#6b808a">Tables with row level security</text>
+<text x="46" y="1051.22" font-size="20" fill="#1a2933" font-weight="bold">50</text>
+<text x="46" y="1068.22" font-size="8.6" fill="#6b808a">Row level security policies</text>
+<text x="444" y="1051.22" font-size="20" fill="#1a2933" font-weight="bold">47</text>
+<text x="444" y="1068.22" font-size="8.6" fill="#6b808a">Functions</text>
+<text x="842" y="1051.22" font-size="20" fill="#1a2933" font-weight="bold">23</text>
+<text x="842" y="1068.22" font-size="8.6" fill="#6b808a">Triggers</text>
+<text x="1240" y="1051.22" font-size="20" fill="#1a2933" font-weight="bold">5 + the external auth schema</text>
+<text x="1240" y="1068.22" font-size="8.6" fill="#6b808a">Areas</text>
+<text x="46" y="1103.22" font-size="9" fill="#6b808a" font-weight="bold">THE PAGES THAT FOLLOW</text>
+<text x="46" y="1121.22" font-size="9" fill="#1a2933">2 Accounts and staff roles  |  3 Stations, trips and bookings  |  4 Journey Board  |  5 Moderation  |  6 Verification and views  |  7 every foreign key and the schema facts</text>
 <text x="46" y="54" font-size="19" fill="#1a2933" font-weight="bold">RailMate BD - entity-relationship diagram</text>
 <text x="46" y="76" font-size="9.2" fill="#6b808a">Schema map: what the database holds, grouped by area. Arrows are the foreign keys that reach accounts or auth; the table below lists every pair. Detail pages 2-6 draw each area's tables and the keys between them.</text>
 <line x1="46" y1="88" x2="1638" y2="88" stroke="#9eadb5" stroke-width="0.9" stroke-linecap="round"/>

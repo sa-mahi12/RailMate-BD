@@ -73,9 +73,10 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     status: RequirementStatus.inApp,
     demoKey: 'erd',
     note:
-        'The PDF is docs/architecture/erd.pdf; the diagram asset and this '
-        'screen are generated from the same layout, so they cannot disagree '
-        'with the migrations.',
+        'The PDF is docs/architecture/erd.pdf. The screen and the artifact are '
+        'built from the same catalog snapshot, so they cannot disagree with '
+        'each other; the snapshot is re-read from pg_catalog when the schema '
+        'changes.',
   ),
   CourseRequirement(
     number: 2,

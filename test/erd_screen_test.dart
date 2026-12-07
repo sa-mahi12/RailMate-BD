@@ -196,6 +196,27 @@ void main() {
       }
     });
 
+    test('the facts strip counts what the file actually contains', () {
+      final List<Object?> relations = schema['relations']! as List<Object?>;
+      final List<Object?> foreignKeys = schema['foreignKeys']! as List<Object?>;
+      final Map<String, String> facts = <String, String>{};
+      for (final Object? raw in schema['facts']! as List<Object?>) {
+        final List<Object?> pair = raw! as List<Object?>;
+        facts[pair[0]! as String] = pair[1]! as String;
+      }
+      int count(String kind) => relations
+          .where((Object? r) => (r! as Map<String, Object?>)['kind'] == kind)
+          .length;
+
+      // A facts block that drifts from the inventory is the easiest lie in a
+      // generated diagram: the numbers look authoritative and nothing redraws.
+      expect(facts['Tables'], '${count('table')}');
+      expect(facts['Views'], '${count('view')}');
+      expect(facts['Foreign keys'], '${foreignKeys.length}');
+      expect(count('external'), 1, reason: 'the auth.users box');
+      expect(schema['note'], startsWith('${relations.length} relations'));
+    });
+
     test('every foreign key names a child and a parent that exist', () {
       final Set<String> known = parsed.relations
           .map((ErdRelation r) => r.name)
