@@ -54,6 +54,9 @@ class BoardPostCard extends StatelessWidget {
   final Stream<ReactionRealtimeEvent>? reactionEvents;
   final Stream<RatingRealtimeEvent>? ratingEvents;
 
+  /// Shared freshness signal forwarded to the comment thread (app resume).
+  final Listenable? commentRefreshSignal;
+
   /// Native share sheet for this post (canonical URL included).
   final VoidCallback? onShare;
 
@@ -103,6 +106,7 @@ class BoardPostCard extends StatelessWidget {
     this.commentEvents,
     this.reactionEvents,
     this.ratingEvents,
+    this.commentRefreshSignal,
     this.onShare,
     this.onCopyLink,
     this.onReportPost,
@@ -220,6 +224,7 @@ class BoardPostCard extends StatelessWidget {
               updateComment: updateComment,
               onReport: onReportComment,
               realtime: commentEvents,
+              refreshSignal: commentRefreshSignal,
             ),
           ],
           if (_hasActions) ...<Widget>[

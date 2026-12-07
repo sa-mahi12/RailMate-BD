@@ -221,4 +221,83 @@ void main() {
       expect(find.byTooltip('Delete comment'), findsNothing);
     });
   });
+
+  group('resume freshness signal', () {
+    testWidgets('an open thread re-reads when the signal fires', (
+      WidgetTester tester,
+    ) async {
+      var reads = 0;
+      final List<Comment> rows = <Comment>[row('c1', 'u2', 'First')];
+      final ValueNotifier<int> signal = ValueNotifier<int>(0);
+      addTearDown(signal.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CommentSection(
+              postId: 'p1',
+              currentUserId: 'u1',
+              fetchComments: ({required String postId}) async {
+                reads++;
+                return rows;
+              },
+              addComment: ({
+                required String postId,
+                required String userId,
+                required String body,
+              }) async => row('new', userId, body),
+              deleteComment: (_) async {},
+              refreshSignal: signal,
+            ),
+          ),
+        ),
+      );
+      await expand(tester);
+      expect(reads, 1);
+
+      // A comment written from another client while the app was backgrounded
+      // is only present in the database, never in a replayed event.
+      rows.add(row('c2', 'u2', 'Second'));
+      signal.value++;
+      await tester.pumpAndSettle();
+
+      expect(reads, 2, reason: 'resume re-reads the open thread');
+      expect(find.text('Second'), findsOneWidget);
+      expect(find.text('Comments (2)'), findsOneWidget);
+    });
+
+    testWidgets('a collapsed thread is not read by the signal', (
+      WidgetTester tester,
+    ) async {
+      var reads = 0;
+      final ValueNotifier<int> signal = ValueNotifier<int>(0);
+      addTearDown(signal.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CommentSection(
+              postId: 'p1',
+              currentUserId: 'u1',
+              fetchComments: ({required String postId}) async {
+                reads++;
+                return <Comment>[];
+              },
+              addComment: ({
+                required String postId,
+                required String userId,
+                required String body,
+              }) async => row('new', userId, body),
+              deleteComment: (_) async {},
+              refreshSignal: signal,
+            ),
+          ),
+        ),
+      );
+
+      signal.value++;
+      await tester.pumpAndSettle();
+      expect(reads, 0, reason: 'first read stays the real query on expand');
+    });
+  });
 }

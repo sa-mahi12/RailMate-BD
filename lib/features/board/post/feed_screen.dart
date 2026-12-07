@@ -113,6 +113,10 @@ class BoardFeedScreen extends StatelessWidget {
   final Stream<CommentRealtimeEvent>? commentEvents;
   final Stream<ReactionRealtimeEvent>? reactionEvents;
 
+  /// Shared signal fired when the app resumes, forwarded to comment threads
+  /// so an already-open section re-reads rows realtime could not replay.
+  final Listenable? commentRefreshSignal;
+
   /// Cross-client stream for `public.post_ratings` (1-5 star ratings), the
   /// same shared-channel pattern as comments/reactions.
   final Stream<RatingRealtimeEvent>? ratingEvents;
@@ -164,6 +168,7 @@ class BoardFeedScreen extends StatelessWidget {
     this.currentUserId,
     this.commentEvents,
     this.reactionEvents,
+    this.commentRefreshSignal,
     this.ratingEvents,
     this.resolveAttachmentUrl,
     this.openExternal,
@@ -325,6 +330,7 @@ class BoardFeedScreen extends StatelessWidget {
               commentEvents: commentEvents,
               reactionEvents: reactionEvents,
               ratingEvents: ratingEvents,
+              commentRefreshSignal: commentRefreshSignal,
               onShare: onShare == null ? null : () => onShare!(post),
               onCopyLink: onCopyLink == null ? null : () => onCopyLink!(post),
               onReportPost: onReportPost == null

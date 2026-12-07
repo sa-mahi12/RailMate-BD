@@ -89,6 +89,11 @@ class CommentSection extends StatefulWidget {
   /// Null keeps the non-live behaviour (load/refresh only).
   final Stream<CommentRealtimeEvent>? realtime;
 
+  /// Optional shared freshness signal (the shell fires it when the app
+  /// resumes). Realtime cannot replay rows added while the socket was down,
+  /// so an already-open thread re-reads its first page when this fires.
+  final Listenable? refreshSignal;
+
   /// Report action. Receives the comment id only — the composition root owns
   /// the report dialog and the write, so no moderation type is imported here.
   final Future<void> Function(String commentId)? onReport;
@@ -109,6 +114,7 @@ class CommentSection extends StatefulWidget {
     this.fetchCommentPage,
     this.authorProfiles,
     this.realtime,
+    this.refreshSignal,
     this.onReport,
     this.pageSize = kCommentParentPageSize,
   });
@@ -149,7 +155,16 @@ class _CommentSectionState extends State<CommentSection> {
   void initState() {
     super.initState();
     _thread.addListener(_onThreadChanged);
+    widget.refreshSignal?.addListener(_onRefreshSignal);
     _listenRealtime();
+  }
+
+  /// Re-reads an open thread after a resume-style refresh signal. A collapsed
+  /// thread (idle) is left alone: its first read is already the real query.
+  void _onRefreshSignal() {
+    if (!mounted || !_expanded) return;
+    if (_thread.status == CommentThreadStatus.idle) return;
+    unawaited(_thread.load());
   }
 
   @override
@@ -175,6 +190,10 @@ class _CommentSectionState extends State<CommentSection> {
       unawaited(_realtimeSub?.cancel());
       _realtimeSub = null;
       _listenRealtime();
+    }
+    if (oldWidget.refreshSignal != widget.refreshSignal) {
+      oldWidget.refreshSignal?.removeListener(_onRefreshSignal);
+      widget.refreshSignal?.addListener(_onRefreshSignal);
     }
   }
 
@@ -221,6 +240,7 @@ class _CommentSectionState extends State<CommentSection> {
 
   @override
   void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
     unawaited(_realtimeSub?.cancel());
     _realtimeSub = null;
     _thread.removeListener(_onThreadChanged);

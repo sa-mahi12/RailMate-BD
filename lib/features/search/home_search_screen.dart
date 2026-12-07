@@ -16,15 +16,18 @@ import 'models/station.dart';
 import 'search_date_utils.dart';
 import 'search_state.dart';
 
-/// Demo-horizon limit from `09_HOME_SEARCH_SPEC.md`: the hosted demo
-/// timetable is generated for today..today+20 days, so the picker stops there
-/// (server-side enforcement lives in `refresh_demo_horizon`).
-const int kDemoBookingHorizonDays = 20;
+/// Last journey date the hosted demo timetable is seeded for. The generator
+/// (`refresh_demo_horizon`) is called through this date when the demo data is
+/// refreshed, so the picker must not offer a day it cannot answer.
+final DateTime kDemoTimetableEnd = DateTime(2027, 12, 31);
 
-/// Last selectable journey date for the current local day.
+/// Last selectable journey date for the current local day. Falls back to
+/// today once the seed date is in the past, so the picker range never
+/// inverts.
 DateTime demoHorizonLastDate([DateTime? now]) {
   final DateTime clock = now ?? DateTime.now();
-  return dayStartOf(clock).add(const Duration(days: kDemoBookingHorizonDays));
+  final DateTime today = dayStartOf(clock);
+  return kDemoTimetableEnd.isBefore(today) ? today : kDemoTimetableEnd;
 }
 
 /// Home/search screen: dynamic greeting header, From/To card with an animated
@@ -143,8 +146,8 @@ class _HomeSearchScreenState extends State<HomeSearchScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Demo schedules are available for the next '
-            '$kDemoBookingHorizonDays days.',
+            'Demo schedules are available through '
+            '${formatShortDate(demoHorizonLastDate(_now))}.',
           ),
         ),
       );
@@ -379,7 +382,7 @@ class _HomeSearchScreenState extends State<HomeSearchScreen> {
     final DateTime last = demoHorizonLastDate(_now);
     final List<DateTime> chips = <DateTime>[
       for (final DateTime day in dateStrip(widget.state.selectedDate))
-        if (!day.isBefore(today)) day,
+        if (!day.isBefore(today) && !day.isAfter(last)) day,
     ];
     return HomeSectionCard(
       child: Column(

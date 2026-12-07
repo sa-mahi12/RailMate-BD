@@ -89,3 +89,24 @@ house, so the tab reads Home / Bookings / Board / Profile at a glance.
   substitutes; the cards say so.
 - **R-23 live model call**: needs the user's own OpenRouter key on the device.
 - **R-24**: the task has not been announced.
+
+## Demo data window
+
+The hosted timetable is seeded from today through **2027-12-31** by
+`refresh_demo_horizon(389)` (32 services, ~12k trips, ~480k seats per full
+seed; idempotent, never rewrites a trip or a booked seat). The picker's last
+date is `kDemoTimetableEnd`, so every date the app offers is answerable.
+
+To extend later: `select public.refresh_demo_horizon(<days until the new end>)`
+as the owner/admin, then update `kDemoTimetableEnd` to match. Past trips are
+kept, so existing bookings stay valid.
+
+## Board freshness
+
+Realtime only carries changes made while the client socket is connected; it
+does not replay what happened while the app was backgrounded. The shell now
+re-reads the newest board page on app resume and when the reader returns to
+the Board tab (10-second freshness window, single-flight). A post created from
+another account or on the public site therefore appears without a manual
+pull-to-refresh. Regression tests:
+`test/app/board_feed_freshness_test.dart`.

@@ -300,12 +300,15 @@ void main() {
   });
 
   group('P10 date horizon and demo notice', () {
-    test('demo horizon is today..today+20', () {
+    test('demo horizon ends 2027-12-31 and never inverts', () {
       expect(
         demoHorizonLastDate(DateTime(2026, 10, 2, 23, 59)),
-        DateTime(2026, 10, 22),
+        DateTime(2027, 12, 31),
       );
-      expect(kDemoBookingHorizonDays, 20);
+      expect(kDemoTimetableEnd, DateTime(2027, 12, 31));
+      // Once the seed date is past, the picker stops at today instead of
+      // offering an inverted (first > last) range.
+      expect(demoHorizonLastDate(DateTime(2028, 1, 2)), DateTime(2028, 1, 2));
     });
 
     testWidgets('picker horizon is stated and searches beyond it are blocked', (
@@ -319,7 +322,7 @@ void main() {
         wrap(HomeSearchScreen(state: state, clock: fixedNow)),
       );
       await tester.pumpAndSettle();
-      // Picker is bounded to today+20 days (hosted demo horizon).
+      // Picker is bounded to the seeded demo timetable end.
       expect(
         find.text('Up to ${formatShortDate(demoHorizonLastDate(fixedNow()))}'),
         findsOneWidget,
@@ -334,7 +337,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Demo schedules are available for the next 20 days.'),
+        find.text('Demo schedules are available through 31 Dec, 2027.'),
         findsOneWidget,
       );
       expect(api.searches, 0, reason: 'no repository call past the horizon');

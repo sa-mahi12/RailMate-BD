@@ -65,13 +65,26 @@ import 'routes.dart';
 class HomeShell extends StatefulWidget {
   final AppDependencies dependencies;
 
-  const HomeShell({super.key, required this.dependencies});
+  /// Test seam: inject a feed whose reads can be counted. Production leaves
+  /// this null and the shell builds its own [PostFeedState].
+  final PostFeedState? boardFeed;
+
+  /// Test seam: clock for the feed freshness window. Production leaves this
+  /// null and the shell uses [DateTime.now].
+  final DateTime Function()? clock;
+
+  const HomeShell({
+    super.key,
+    required this.dependencies,
+    this.boardFeed,
+    this.clock,
+  });
 
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
 
   /// Guards the one-shot booking submit: a second `onSucceeded` (for example
@@ -92,10 +105,26 @@ class _HomeShellState extends State<HomeShell> {
     api: widget.dependencies.searchApi,
     graphqlClient: widget.dependencies.graphql,
   );
-  late final PostFeedState _boardFeed = PostFeedState(
-    fetchPosts: widget.dependencies.fetchBoardPosts,
-    fetchPage: widget.dependencies.fetchBoardPostPage,
-  );
+  late final PostFeedState _boardFeed =
+      widget.boardFeed ??
+      PostFeedState(
+        fetchPosts: widget.dependencies.fetchBoardPosts,
+        fetchPage: widget.dependencies.fetchBoardPostPage,
+      );
+
+  /// When the feed last completed a read. Realtime only sees events that
+  /// happen while its socket is connected, so posts created while the app was
+  /// backgrounded are never replayed; this timestamp drives the freshness
+  /// reload on resume and on returning to the Board tab.
+  DateTime? _boardLoadedAt;
+
+  /// Single-flight guard for [_refreshBoardIfStale] (a resume, a tab switch
+  /// and the post-insert enrichment reload must never stack).
+  bool _boardReloadInFlight = false;
+
+  /// Fired on app resume so expanded comment threads re-read rows that
+  /// realtime could not replay while the socket was down.
+  final ValueNotifier<int> _boardResumeTick = ValueNotifier<int>(0);
 
   /// F13 live-update subscription for the board feed (transport-free seam:
   /// the shell maps the channel into [BoardPostEvent]s).
@@ -140,12 +169,17 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     widget.dependencies.auth.addListener(_onAuthChanged);
+    WidgetsBinding.instance.addObserver(this);
     // The board feed owns no loading trigger of its own: without this, the
     // tab would sit in `idle` forever rendering a blank list (proven on the
     // emulator — no skeleton, no empty state, just white). One lightweight
     // window query at shell startup; the tab then shows loading → rows or
     // the honest empty state.
-    unawaited(_boardFeed.load());
+    unawaited(
+      _boardFeed.load().whenComplete(
+        () => _boardLoadedAt = (widget.clock ?? DateTime.now)(),
+      ),
+    );
     _subscribeBoardRealtime();
     _subscribeCommentRealtime();
     _subscribeReactionRealtime();
@@ -206,6 +240,39 @@ class _HomeShellState extends State<HomeShell> {
         },
       ),
     );
+  }
+
+  /// Re-reads the newest board page when the last read is older than
+  /// [maxAge]. Realtime has no backfill: a post created while the app was
+  /// backgrounded, or while the socket was down, produces no event at all, so
+  /// the feed stayed stale until the reader pulled to refresh (reported on
+  /// 2026-12-07 during two-account testing). This runs on app resume and on
+  /// every return to the Board tab; it is single-flight and never runs while
+  /// the feed is already loading.
+  Future<void> _refreshBoardIfStale({
+    Duration maxAge = const Duration(seconds: 10),
+  }) async {
+    if (!mounted || _boardReloadInFlight || _boardFeed.isLoading) return;
+    final DateTime? loadedAt = _boardLoadedAt;
+    final DateTime now = (widget.clock ?? DateTime.now)();
+    if (loadedAt != null && now.difference(loadedAt) < maxAge) {
+      return;
+    }
+    _boardReloadInFlight = true;
+    try {
+      await _boardFeed.refresh();
+    } finally {
+      _boardReloadInFlight = false;
+      _boardLoadedAt = (widget.clock ?? DateTime.now)();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _boardResumeTick.value++;
+      unawaited(_refreshBoardIfStale());
+    }
   }
 
   /// Maps one realtime payload onto a [BoardPostEvent]; returns null when
@@ -1004,6 +1071,12 @@ class _HomeShellState extends State<HomeShell> {
       _keys[index].currentState?.popUntil((route) => route.isFirst);
       return;
     }
+    // Board is index 2: returning to it re-reads the newest page when the
+    // last read is stale, so posts created while another tab was open still
+    // appear even if realtime was disconnected in between.
+    if (index == 2) {
+      unawaited(_refreshBoardIfStale());
+    }
     setState(() => _index = index);
   }
 
@@ -1262,6 +1335,8 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _boardResumeTick.dispose();
     // Tear down realtime first so no late event touches the feed: stop the
     // channels, close the event bridges, then dispose the dedupe seam.
     final SupabaseClient? client = widget.dependencies.client;
@@ -1436,6 +1511,7 @@ class _HomeShellState extends State<HomeShell> {
                   commentEvents: _commentEvents?.stream,
                   reactionEvents: _reactionEvents?.stream,
                   ratingEvents: _ratingEvents?.stream,
+                  commentRefreshSignal: _boardResumeTick,
                   // P42: attachments, safe author identity, share/copy/report
                   // and the public profile page.
                   resolveAttachmentUrl: widget.dependencies.boardAttachmentUrl,
