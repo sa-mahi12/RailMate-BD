@@ -67,7 +67,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     howMet:
         'The live schema is drawn as a vector diagram: 27 tables, 2 views and '
         '45 foreign keys, generated from the catalog by '
-        'scripts/generate_erd.py into a two-page A2 PDF and shown in the app.',
+        'scripts/generate_erd.py into a seven-page A2 PDF and shown in the app.',
     whereToLook:
         'Course requirements → ERD deliverable → Show me (Diagram or Tables).',
     status: RequirementStatus.inApp,

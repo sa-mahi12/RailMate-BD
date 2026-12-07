@@ -6,7 +6,7 @@
 // Pick that file in the plugin UI. This script only imports what it is given;
 // it does not read the repository or the network.
 
-figma.showUI(__html__, { width: 380, height: 260, title: 'RailMate ERD import' });
+figma.showUI(__html__, { width: 380, height: 320, title: 'RailMate ERD import' });
 
 figma.ui.onmessage = async (message) => {
   if (!message || message.type !== 'import') return;
@@ -14,7 +14,9 @@ figma.ui.onmessage = async (message) => {
   const name = String(message.name || 'RailMate ERD');
 
   if (!svg.trim().startsWith('<svg')) {
-    figma.notify('That file is not an SVG. Run python scripts/generate_erd.py first.');
+    const text = 'That file is not an SVG. Run python scripts/generate_erd.py first.';
+    figma.notify(text);
+    figma.ui.postMessage({ type: 'error', message: text });
     return;
   }
 
@@ -27,8 +29,12 @@ figma.ui.onmessage = async (message) => {
     figma.currentPage.selection = [node];
     figma.viewport.scrollAndZoomIntoView([node]);
     figma.notify('Imported ' + name + '. Ungroup to edit individual tables.');
-    figma.closePlugin();
+    // The UI plays its chime on this message, so the sound means "it landed",
+    // not "a file was chosen".
+    figma.ui.postMessage({ type: 'done', name: name });
   } catch (error) {
-    figma.notify('Import failed: ' + String(error && error.message ? error.message : error));
+    const text = 'Import failed: ' + String(error && error.message ? error.message : error);
+    figma.notify(text);
+    figma.ui.postMessage({ type: 'error', message: text });
   }
 };

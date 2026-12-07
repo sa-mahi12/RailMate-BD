@@ -12,6 +12,11 @@ of truth. There is nothing to draw by hand.
 5. The page arrives as one frame of editable vector layers. Ungroup it to move
    tables around for a slide.
 
+The plugin plays a short two-note chime once the frame has actually landed on
+the canvas (untick the box to silence it). It stays open so you can import
+another page; close it with the X. The chime is synthesised inside the plugin
+UI, so there is no audio file to ship and no network access.
+
 `erd.svg` is page 1 of the PDF (the schema map). Regenerate it with
 `python scripts/generate_erd.py`; do not edit the SVG by hand, because the next
 run overwrites it.
