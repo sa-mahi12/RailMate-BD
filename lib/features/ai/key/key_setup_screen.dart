@@ -173,7 +173,12 @@ class _KeySetupScreenState extends State<KeySetupScreen> {
           FadeSlideIn(
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 48, 16, 24),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + 12,
+                16,
+                24,
+              ),
               decoration: const BoxDecoration(
                 color: _primary,
                 borderRadius: BorderRadius.only(
