@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font: 12px/1.45 Inter, "Segoe UI", system-ui, sans-serif;
+    color: #1b2a32;
+  }
+  h1 { font-size: 14px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; color: #4a5b64; }
+  code { background: #f1f5f7; padding: 1px 4px; border-radius: 4px; }
+  input[type="file"] { display: block; margin: 8px 0 12px; }
+  .hint { font-size: 11px; color: #6b7c85; }
+</style>
+</head>
+<body>
+  <h1>RailMate ERD import</h1>
+  <p>Choose the generated <code>docs/architecture/erd.svg</code>. Each file
+    becomes one editable Figma frame.</p>
+  <input id="file" type="file" accept=".svg,image/svg+xml">
+  <p class="hint">Regenerate the SVG with
+    <code>python scripts/generate_erd.py</code> after a schema change.</p>
+  <script>
+    const input = document.getElementById('file');
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const svg = await file.text();
+      parent.postMessage(
+        {
+          pluginMessage: {
+            type: 'import',
+            svg,
+            name: file.name.replace(/\.svg$/i, ''),
+          },
+        },
+        '*',
+      );
+    });
+  </script>
+</body>
+</html>

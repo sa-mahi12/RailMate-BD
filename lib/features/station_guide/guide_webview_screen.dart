@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -19,9 +20,9 @@ import 'station_guide.dart';
 /// Offline/no-network behavior is genuine degradation, never faked content:
 /// - If the bundled asset itself cannot load (e.g. assets not wired yet),
 ///   a real offline message with a retry button is shown.
-/// - If the asset loads but CDN libraries (Leaflet/GSAP/YouTube) are
-///   unreachable, the page renders its own static fallback content and
-///   offline notes (see `web-guide/guide.js`).
+/// - If the asset loads but CDN libraries (Leaflet/GSAP) are unreachable,
+///   the page renders its own static fallback content and offline notes (see
+///   `web-guide/guide.js`).
 class GuideWebViewScreen extends StatefulWidget {
   final StationGuide guide;
 
@@ -84,6 +85,23 @@ class _GuideWebViewScreenState extends State<GuideWebViewScreen> {
               // the UI — the offline message below is the whole story.
               setState(() => _loadFailed = true);
             }
+          },
+          // The guide is a bundled document. A link inside it (the OSM
+          // attribution, the Wikimedia credit) must not navigate the whole
+          // WebView away: that would replace the station picker with a web
+          // page and lose the selected station.
+          onNavigationRequest: (NavigationRequest request) {
+            final Uri? uri = Uri.tryParse(request.url);
+            final bool bundled =
+                request.url.startsWith('file:') ||
+                request.url.startsWith('about:') ||
+                (uri != null && uri.scheme == 'data');
+            if (bundled) return NavigationDecision.navigate;
+            if (uri != null &&
+                (uri.scheme == 'https' || uri.scheme == 'http')) {
+              unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+            }
+            return NavigationDecision.prevent;
           },
         ),
       );

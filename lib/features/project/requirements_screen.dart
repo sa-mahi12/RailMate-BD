@@ -20,7 +20,7 @@ class RequirementsScreen extends StatefulWidget {
   State<RequirementsScreen> createState() => _RequirementsScreenState();
 }
 
-enum _Filter { all, inApp, attention }
+enum _Filter { all, inApp, repository, attention }
 
 class _RequirementsScreenState extends State<RequirementsScreen> {
   static const Color _teal = Color(0xFF0E5A66);
@@ -36,9 +36,19 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         return courseRequirements
             .where((CourseRequirement r) => r.status == RequirementStatus.inApp)
             .toList(growable: false);
+      case _Filter.repository:
+        return courseRequirements
+            .where(
+              (CourseRequirement r) => r.status == RequirementStatus.repository,
+            )
+            .toList(growable: false);
       case _Filter.attention:
         return courseRequirements
-            .where((CourseRequirement r) => r.status != RequirementStatus.inApp)
+            .where(
+              (CourseRequirement r) =>
+                  r.status == RequirementStatus.substituted ||
+                  r.status == RequirementStatus.outside,
+            )
             .toList(growable: false);
     }
   }
@@ -94,6 +104,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
   }
 
   Widget _summary(int inApp) {
+    final int inRepo = requirementCount(RequirementStatus.repository);
+    final int equivalent = requirementCount(RequirementStatus.substituted);
+    final int outside = requirementCount(RequirementStatus.outside);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -111,11 +124,17 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
               color: _teal,
             ),
           ),
+          const SizedBox(height: 4),
+          Text(
+            '$inRepo in the repository, $equivalent equivalent, $outside outside '
+            'the app.',
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF44525B)),
+          ),
           const SizedBox(height: 6),
           const Text(
             'Each card says what the handout asked for, how this build answers '
-            'it, and where to tap. Rows marked “Equivalent” or “Outside the '
-            'app” are stated plainly rather than dressed up.',
+            'it, and where to look. Nothing is dressed up: a row that needs your '
+            'sign-off or your own API key says so.',
             style: TextStyle(fontSize: 12.5, height: 1.35),
           ),
         ],
@@ -141,9 +160,11 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
 
     return Wrap(
       spacing: 8,
+      runSpacing: 6,
       children: <Widget>[
-        chip('All 24', _Filter.all),
+        chip('All ${courseRequirements.length}', _Filter.all),
         chip('In the app', _Filter.inApp),
+        chip('In the repo', _Filter.repository),
         chip('Needs a look', _Filter.attention),
       ],
     );
@@ -162,6 +183,12 @@ class _RequirementCard extends StatelessWidget {
     switch (requirement.status) {
       case RequirementStatus.inApp:
         return ('In the app', const Color(0xFFE6F4EC), const Color(0xFF1E7A4F));
+      case RequirementStatus.repository:
+        return (
+          'In the repo',
+          const Color(0xFFE8F0FB),
+          const Color(0xFF2A5599),
+        );
       case RequirementStatus.substituted:
         return ('Equivalent', const Color(0xFFFFF4E5), const Color(0xFF8A5A00));
       case RequirementStatus.outside:

@@ -53,8 +53,10 @@ void main() {
       final CourseRequirement tbd = courseRequirements[23];
       expect(tbd.status, RequirementStatus.outside);
       expect(tbd.howMet.toLowerCase(), contains('not implemented'));
-      // 19 rows are reachable in this build; the rest are declared above.
-      expect(inAppRequirementCount(), 19);
+      // 16 rows are reachable in the app; 3 are satisfied by the repository
+      // (Sass, git history, CI) and are labelled as such.
+      expect(inAppRequirementCount(), 16);
+      expect(requirementCount(RequirementStatus.repository), 3);
       // The ERD row is now backed by a real artifact and a screen.
       expect(courseRequirements[0].status, RequirementStatus.inApp);
       expect(courseRequirements[0].demoKey, 'erd');
@@ -148,6 +150,7 @@ void main() {
         MaterialApp(home: RequirementsScreen(onOpenDemo: (_) {})),
       );
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('ERD deliverable'), 300);
       await tester.tap(find.text('ERD deliverable'));
       await tester.pumpAndSettle();
 

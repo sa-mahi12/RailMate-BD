@@ -21,6 +21,18 @@ import '../auth/telegram/telegram_verification_state.dart';
 import '../auth/telegram/telegram_verify_section.dart';
 import '../project/requirements_entry_card.dart';
 
+/// Renders only the last four digits of a phone number.
+///
+/// The full number is never drawn: a demo can be projected, screenshotted or
+/// recorded, and the app already masks key material elsewhere for the same
+/// reason. `+8801712345678` becomes `+•••• 5678`.
+String maskPhone(String raw) {
+  final String digits = raw.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 5) return '••••';
+  final String last4 = digits.substring(digits.length - 4);
+  return raw.trimLeft().startsWith('+') ? '+•••• $last4' : '•••• $last4';
+}
+
 /// Signed-in account profile driven by the shared session state.
 class ProfileScreen extends StatelessWidget {
   /// Shared session state (restored once at startup in `main.dart`).
@@ -191,7 +203,10 @@ class ProfileScreen extends StatelessWidget {
                           if (username != null && username.isNotEmpty)
                             _ProfileRow(label: 'Username', value: '@$username'),
                           if (user.phone != null && user.phone!.isNotEmpty)
-                            _ProfileRow(label: 'Phone', value: user.phone!),
+                            _ProfileRow(
+                              label: 'Phone',
+                              value: maskPhone(user.phone!),
+                            ),
                           // Consumer gate: the raw Account ID (a database UUID) meant nothing to a
                           // passenger, so the row was removed. Support flows use
                           // the email/username above; nothing else needs the id.

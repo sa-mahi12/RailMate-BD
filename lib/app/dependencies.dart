@@ -1031,10 +1031,23 @@ class AppDependencies {
     return _backend.functions
         .invoke('book-trip', body: body)
         .timeout(const Duration(seconds: 30))
-        .then((FunctionResponse response) {
-          final data = Map<String, dynamic>.from(response.data as Map);
-          return parseBookTripResponse(data);
-        });
+        .then<String>(
+          (FunctionResponse response) {
+            final data = Map<String, dynamic>.from(response.data as Map);
+            return parseBookTripResponse(data);
+          },
+          onError: (Object error) {
+            // `functions.invoke` throws before any body is read when the Edge
+            // rejects the JWT, so the Edge's own UNAUTHORIZED payload never
+            // arrives. Map the HTTP status here instead of letting the screen
+            // report a generic "check your connection" failure.
+            if (error is FunctionException &&
+                (error.status == 401 || error.status == 403)) {
+              throw const BookingSubmitException('UNAUTHORIZED');
+            }
+            throw error;
+          },
+        );
   }
 
   // ------------------------------------------------------------------

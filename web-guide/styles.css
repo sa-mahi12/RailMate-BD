@@ -144,13 +144,12 @@ body {
   display: none;
 }
 
-.fallback-note,
-.placeholder-note {
+.card .fallback-note,
+.card .placeholder-note {
   font-size: 12px;
   color: #6b7c85;
 }
-
-.coords-note {
+.card .coords-note {
   font-size: 11px;
   color: #6b7c85;
   margin-top: 8px;

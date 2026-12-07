@@ -188,13 +188,13 @@ body {
   }
 }
 
-.fallback-note,
-.placeholder-note {
+.card .fallback-note,
+.card .placeholder-note {
   font-size: 12px;
   color: $muted;
 }
 
-.coords-note {
+.card .coords-note {
   font-size: 11px;
   color: $muted;
   margin-top: 8px;

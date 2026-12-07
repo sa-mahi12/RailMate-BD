@@ -3,6 +3,9 @@
 ///
 /// Statuses are deliberately conservative:
 /// * [RequirementStatus.inApp] - a real, reachable flow exists in this build.
+/// * [RequirementStatus.repository] - satisfied by the repository rather than a
+///   screen (compiled Sass, the git history, the CI pipeline); the row names
+///   the exact path so it can be checked live.
 /// * [RequirementStatus.substituted] - the requirement is met with an agreed
 ///   equivalent (e.g. OpenStreetMap for Google Maps) and is labelled as such.
 /// * [RequirementStatus.outside] - the item still needs an owner action or has
@@ -14,7 +17,7 @@
 library;
 
 /// How far a requirement is demonstrated by this build.
-enum RequirementStatus { inApp, substituted, outside }
+enum RequirementStatus { inApp, repository, substituted, outside }
 
 /// One row of the course's required-features list.
 class CourseRequirement {
@@ -104,7 +107,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'The sign-up form asks the usernames table as you type and shows '
         'available / taken before you submit.',
     whereToLook:
-        'Bookings → Sign in → Create account → Username field (it answers as '
+        'Bookings → Sign in → Create Account → Username field (it answers as '
         'you type).',
     status: RequirementStatus.inApp,
     demoKey: 'signup',
@@ -142,8 +145,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     title: 'Interactive rating system',
     asked: 'Interactive real-time rating for posts or the whole app.',
     howMet:
-        '1–5 stars per post, one row per user (enforced by a database CHECK '
-        'and RLS), average recomputed from real rows and streamed live.',
+        '1–5 stars per post, one row per user (composite primary key on post_id '
+        '+ user_id, a CHECK that stars are 1–5, and RLS), average recomputed '
+        'from real rows and streamed live.',
     whereToLook: 'Journey Board → open a post → stars.',
     status: RequirementStatus.inApp,
     demoKey: 'board',
@@ -153,9 +157,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     title: 'Pagination',
     asked: 'Paginate a list instead of loading everything at once.',
     howMet:
-        'The board feed loads a page at a time and appends the next page on '
-        'scroll, with an explicit retry when a page fails.',
-    whereToLook: 'Journey Board → scroll to the end of the list.',
+        'The board feed loads five posts at a time and appends the next page '
+        'when you tap Load more, with an explicit Retry when a page fails.',
+    whereToLook: 'Journey Board → scroll to the end of the list → Load more.',
     status: RequirementStatus.inApp,
     demoKey: 'board',
   ),
@@ -186,11 +190,14 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     howMet:
         'The Station Guide embeds an interactive Leaflet map on '
         'OpenStreetMap tiles, with markers, popups and a station switcher.',
-    whereToLook: 'Home → Station guide → “Where it is”.',
+    whereToLook:
+        'Home → Station guide → one of the eight demo stations → Open '
+        'interactive guide → “Where it is”.',
     status: RequirementStatus.substituted,
     note:
         'OpenStreetMap instead of Google Maps: no billed Google key exists, '
-        'and Maps JavaScript cannot be authorised from a bundled page.',
+        'and Maps JavaScript cannot be authorised from a bundled page. The map '
+        'is bundled for the eight demo stations only.',
     demoKey: 'guide',
   ),
   CourseRequirement(
@@ -212,7 +219,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'Search results are ranked by a bundled .tflite model loaded with '
         'tflite_flutter: real inference on the device, with a deterministic '
         'fallback if the model cannot load.',
-    whereToLook: 'Search → run any route → the "ranked by" note on results.',
+    whereToLook:
+        'Search → run any route → the “ML — ordered on-device…” note above '
+        'the results.',
     status: RequirementStatus.inApp,
     demoKey: 'search',
   ),
@@ -224,7 +233,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'Photos, video and documents upload to Supabase Storage and get a row '
         'in post_attachments; a link is stored as a validated URL row and '
         'displayed back from its stored object URL or allowlisted provider.',
-    whereToLook: 'Journey Board → create post → Photos / Video / Document.',
+    whereToLook: 'Journey Board → create post → Photos / Video / File.',
     status: RequirementStatus.inApp,
     demoKey: 'board',
   ),
@@ -235,7 +244,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     howMet:
         'Material date picker limited to the demo booking window: past days '
         'and days beyond the horizon cannot be chosen.',
-    whereToLook: 'Home → journey date chip.',
+    whereToLook: 'Home → the Journey date row (opens the calendar).',
     status: RequirementStatus.inApp,
     demoKey: 'search',
   ),
@@ -247,7 +256,8 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'The station guide animates with GSAP from a CDN; the Flutter app uses '
         'its own animation layer (shared durations, reduced-motion aware).',
     whereToLook:
-        'Station guide entrance animation; app transitions in every tab.',
+        'Station guide → Open interactive guide → the cards animate in (needs '
+        'network for the CDN).',
     status: RequirementStatus.substituted,
     note:
         'GSAP is used on the web page (the handout’s named library). Flutter '
@@ -262,8 +272,10 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     howMet:
         'Two SCSS sources are compiled with dart-sass and committed with their '
         'output: the marketing site and the station guide CSS.',
-    whereToLook: 'Repository: web-guide/guide.scss → styles.css.',
-    status: RequirementStatus.inApp,
+    whereToLook:
+        'Repository: web-guide/guide.scss compiles to web-guide/styles.css; '
+        'site/assets/styles.scss to site/assets/styles.css.',
+    status: RequirementStatus.repository,
   ),
   CourseRequirement(
     number: 17,
@@ -273,7 +285,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'Git with a single main branch, reviewed exact-path commits, and CI '
         'on every push to main; no build-tool chain is needed for Flutter.',
     whereToLook: 'GitHub repository history and Actions runs.',
-    status: RequirementStatus.inApp,
+    status: RequirementStatus.repository,
   ),
   CourseRequirement(
     number: 18,
@@ -313,7 +325,6 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
         'Crystal Reports is a Windows desktop reporting tool with no Flutter '
         'runtime. The PDF ticket is the reporting artefact; teacher sign-off on '
         'the substitution is still open.',
-    demoKey: 'bookings',
   ),
   CourseRequirement(
     number: 21,
@@ -334,7 +345,7 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     whereToLook:
         'GitHub → Actions → “Flutter CI — main only” (push) and '
         '“Release — signed APKs + AAB” (dispatch).',
-    status: RequirementStatus.inApp,
+    status: RequirementStatus.repository,
   ),
   CourseRequirement(
     number: 23,
@@ -349,9 +360,10 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
     status: RequirementStatus.inApp,
     demoKey: 'ai',
     note:
-        'Code-complete and unit-tested, and the key screen is one tap away. A '
-        'live model call needs a real user key entered in the app; nothing '
-        'here claims a response without one.',
+        'Code-complete and unit-tested. Show me opens the AI key screen, which '
+        'must come first; the Improve wording button itself is in Board → New '
+        'post. A live model call needs a real user key; nothing here claims a '
+        'response without one.',
   ),
   CourseRequirement(
     number: 24,
@@ -365,6 +377,9 @@ const List<CourseRequirement> courseRequirements = <CourseRequirement>[
 ];
 
 /// Rows that are fully in the app, for the summary line.
-int inAppRequirementCount() => courseRequirements
-    .where((CourseRequirement r) => r.status == RequirementStatus.inApp)
+int inAppRequirementCount() => requirementCount(RequirementStatus.inApp);
+
+/// Rows with a given status, for the summary line.
+int requirementCount(RequirementStatus status) => courseRequirements
+    .where((CourseRequirement r) => r.status == status)
     .length;

@@ -27,11 +27,21 @@ String escapeHtmlAttribute(String value) => value
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
 
+/// Permissions the player iframe needs, and nothing else.
+///
+/// `allow-top-navigation` is deliberately absent: the wrapper must never hand
+/// the whole WebView to a provider page. The same policy is used by the web
+/// build (`site/assets/app.js`).
+const String providerEmbedSandbox =
+    'allow-scripts allow-same-origin allow-presentation allow-popups';
+
 /// Builds the black, full-bleed page that hosts the provider iframe.
 ///
 /// `allow="autoplay; encrypted-media; picture-in-picture"` is what lets the
 /// player start once the reader taps it; without an explicit gesture the
 /// provider still shows its own play control, which is the honest behaviour.
+/// The iframe is sandboxed without top-navigation, so a link inside the player
+/// ("Watch on YouTube", an error card) cannot replace the app's WebView.
 String buildProviderEmbedHtml(String embedUrl) {
   final String src = escapeHtmlAttribute(embedUrl);
   return '''
@@ -49,6 +59,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 <iframe
   src="$src"
   title="Video player"
+  sandbox="$providerEmbedSandbox"
   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
   referrerpolicy="strict-origin"
   allowfullscreen></iframe>

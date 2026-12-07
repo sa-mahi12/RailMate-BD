@@ -483,11 +483,32 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  /// "Show me" from the checklist: close it, switch to the tab that owns the
-  /// feature, and open the feature screen when it has one.
+  /// "Show me" from the checklist.
+  ///
+  /// Screens are pushed on top of the checklist, so the system back button
+  /// returns to the list the teacher was reading. Tab switches cannot keep it,
+  /// so the checklist is closed and a one-tap route back is left behind.
   void _openRequirementDemo(String key) {
     final NavigatorState? nav = _keys[_index].currentState;
-    if (nav != null && nav.canPop()) nav.pop();
+    if (nav == null) return;
+
+    switch (key) {
+      case 'guide':
+        nav.pushNamed(AppRoutes.guide);
+        return;
+      case 'ai':
+        nav.pushNamed(AppRoutes.keySetup);
+        return;
+      case 'signup':
+        nav.pushNamed(AppRoutes.register);
+        return;
+      case 'erd':
+        nav.push(MaterialPageRoute<void>(builder: (_) => const ErdScreen()));
+        return;
+    }
+
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(nav.context);
+    if (nav.canPop()) nav.pop();
     switch (key) {
       case 'search':
         setState(() => _index = 0);
@@ -497,18 +518,20 @@ class _HomeShellState extends State<HomeShell> {
         setState(() => _index = 1);
       case 'profile':
         setState(() => _index = 3);
-      case 'guide':
-        setState(() => _index = 0);
-        _keys[0].currentState?.pushNamed(AppRoutes.guide);
-      case 'ai':
-        _keys[_index].currentState?.pushNamed(AppRoutes.keySetup);
-      case 'signup':
-        _keys[_index].currentState?.pushNamed(AppRoutes.register);
-      case 'erd':
-        _keys[_index].currentState?.push(
-          MaterialPageRoute<void>(builder: (_) => const ErdScreen()),
-        );
+      default:
+        return;
     }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Feature open. The checklist is one tap away.'),
+          action: SnackBarAction(
+            label: 'Checklist',
+            onPressed: _openCourseGuide,
+          ),
+        ),
+      );
   }
 
   /// P43: author edit from a card menu. Opens the composer prefilled; the
@@ -1328,8 +1351,21 @@ class _HomeShellState extends State<HomeShell> {
                       AppRoutes.searchResults,
                       arguments: SearchResultsArgs(
                         state: _searchState,
-                        onSelectTrip: (Trip trip) =>
-                            _openSeatSelection(tab: 0, trip: trip),
+                        onSelectTrip: (Trip trip) {
+                          if (uid == null) {
+                            final NavigatorState? host = _keys[0].currentState;
+                            if (host != null) {
+                              ScaffoldMessenger.of(host.context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Sign in to book a seat.'),
+                                ),
+                              );
+                              host.pushNamed(AppRoutes.login);
+                            }
+                            return;
+                          }
+                          _openSeatSelection(tab: 0, trip: trip);
+                        },
                       ),
                     );
                   },
@@ -1364,6 +1400,7 @@ class _HomeShellState extends State<HomeShell> {
                     : BookingHistoryScreen(
                         repository: widget.dependencies.historyFor(uid),
                         ownerId: uid,
+                        onFindTrain: () => _selectTab(0),
                       ),
               ),
             ),

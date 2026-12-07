@@ -449,6 +449,21 @@ class _BoardProviderEmbedState extends State<BoardProviderEmbed> {
             onPageFinished: (_) {
               if (mounted) setState(() => _ready = true);
             },
+            // The wrapper is the only document this WebView may show. The
+            // iframe is sandboxed without top-navigation, and this is the
+            // belt-and-braces guard: a link that escapes the player (or a
+            // provider redirect) is refused instead of replacing the app.
+            onNavigationRequest: (NavigationRequest request) {
+              final Uri? uri = Uri.tryParse(request.url);
+              final bool wrapper =
+                  request.url == 'about:blank' ||
+                  request.url.startsWith(providerEmbedRefererOrigin) ||
+                  (uri != null &&
+                      (uri.scheme == 'about' || uri.scheme == 'data'));
+              return wrapper
+                  ? NavigationDecision.navigate
+                  : NavigationDecision.prevent;
+            },
             onWebResourceError: (WebResourceError error) {
               // Only a failure of the wrapper itself is ours to report; the
               // provider iframe shows its own message when it cannot play.
@@ -556,7 +571,15 @@ class _BoardProviderEmbedState extends State<BoardProviderEmbed> {
         ),
         // The provider can still refuse to play (region lock, offline, an
         // owner-configured block). Keep a real way out instead of a dead
-        // black rectangle.
+        // black rectangle, and say so in words.
+        if (_ready)
+          const Padding(
+            padding: EdgeInsets.only(top: 6, left: 2),
+            child: Text(
+              'If the player stays black, tap Open in browser.',
+              style: TextStyle(fontSize: 11, color: Color(0xFF5B6B73)),
+            ),
+          ),
         if (widget.onOpenExternally != null)
           Align(
             alignment: Alignment.centerRight,

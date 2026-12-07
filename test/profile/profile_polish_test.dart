@@ -9,6 +9,19 @@ import '../auth_repository_test.dart' show FakeAuthClient;
 /// V4 P23 widget pins: profile signed-out state and the About dialog's
 /// demonstration-only contract.
 void main() {
+  group('maskPhone', () {
+    test('keeps only the last four digits', () {
+      expect(maskPhone('+8801712345678'), '+•••• 5678');
+      expect(maskPhone('01712345678'), '•••• 5678');
+      expect(maskPhone('+880 1712-345678'), '+•••• 5678');
+    });
+
+    test('never echoes a short or empty number', () {
+      expect(maskPhone(''), '••••');
+      expect(maskPhone('1234'), '••••');
+    });
+  });
+
   AuthState state({required bool signedIn}) {
     final auth = AuthState(
       repository: AuthRepository(client: FakeAuthClient()),

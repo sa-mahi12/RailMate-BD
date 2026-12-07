@@ -30,10 +30,14 @@ class BookingHistoryScreen extends StatefulWidget {
   /// Owning user id whose bookings are listed/cancelled.
   final String ownerId;
 
+  /// Optional next step for the empty state (switch to the search tab).
+  final VoidCallback? onFindTrain;
+
   const BookingHistoryScreen({
     super.key,
     required this.repository,
     required this.ownerId,
+    this.onFindTrain,
   });
 
   @override
@@ -190,12 +194,16 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
               }
               final items = snapshot.data ?? const <BookingSummary>[];
               if (items.isEmpty) {
-                return const EmptyState(
+                return EmptyState(
                   icon: Icons.confirmation_number_outlined,
                   title: 'No bookings yet',
                   message:
                       'Demo bookings appear here after a booking. '
                       'DEMONSTRATION ONLY.',
+                  actionLabel: widget.onFindTrain == null
+                      ? null
+                      : 'Find a train',
+                  onAction: widget.onFindTrain,
                 );
               }
               return StaggeredColumn(

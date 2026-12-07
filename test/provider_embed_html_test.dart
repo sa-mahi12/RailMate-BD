@@ -20,6 +20,10 @@ void main() {
       expect(html, contains('allow="autoplay; encrypted-media'));
       expect(html, contains('allowfullscreen'));
       expect(html, contains('referrerpolicy="strict-origin"'));
+      // The iframe may not take the whole WebView with it.
+      expect(html, contains('sandbox="$providerEmbedSandbox"'));
+      expect(providerEmbedSandbox, contains('allow-scripts'));
+      expect(providerEmbedSandbox, isNot(contains('allow-top-navigation')));
       // The page must not silently navigate the top frame anywhere.
       expect(html, isNot(contains('<script')));
       expect(

@@ -12,33 +12,47 @@ the app instead of reading source code during the demo.
 
 Each row states what the handout asked for, how this build answers it, where to
 tap and an honest caveat. The chips filter to **All 24**, **In the app**
-(19 rows) and **Needs a look** (the four substitutions still awaiting teacher
-sign-off and the unannounced task).
+(16 rows), **In the repo** (3 rows: Sass, git history, CI) and **Needs a look**
+(the four substitutions still awaiting teacher sign-off and the unannounced
+task).
 
 **Marks:**
 - *In the app* - a real flow exists in this build and the row has a **Show me**
-  button that switches to that tab or opens the screen.
+  button that switches to that tab or opens the screen. Screens open on top of
+  the checklist, so Back returns to it; a tab switch leaves a **Checklist**
+  action in the snack bar.
+- *In the repo* - satisfied by the repository rather than a screen; the card
+  names the exact path (compiled Sass files, git history, Actions runs).
 - *Equivalent* - met with an agreed substitute (Telegram contact share for SMS,
   OSM for Google Maps, GSAP on the guide page for the animation library, a
   generated PDF ticket for Crystal Reports).
-- *Outside the app* - needs an owner action (live OpenRouter call) or has not
-  been announced (R-24).
+- *Outside the app* - still needs an owner action or has not been announced
+  (R-24).
 
-## R-01 ERD (new)
+## R-01 ERD
 
-`docs/architecture/erd.pdf` is a two-page vector PDF (A2 landscape) of the live
-schema: 27 tables, 2 views, 45 foreign keys, drawn with the same layout data the
-app renders. Page 1 is the diagram, page 2 lists every foreign key, the tables
-by area and the verified counts (all 27 tables have RLS, 50 policies, 28
-functions, 19 triggers).
+`docs/architecture/erd.pdf` is a seven-page vector PDF (A2 landscape) of the
+live schema: 27 tables, 2 views, 45 foreign keys.
+
+- **Page 1, schema map.** One card per area listing its tables and column
+  counts, five labelled arrows for the keys that reach accounts/auth, a table
+  of all eight area-to-area key pairs, and the verified counts (27/27 tables
+  with RLS, 50 policies, 28 functions, 19 triggers).
+- **Pages 2-6, one area each.** Every column, with PK/UQ marks; keys inside the
+  area are drawn as orthogonal connectors routed through the gutter, so no line
+  crosses a table. Keys that leave the page are listed at the bottom.
+- **Page 7.** All 45 foreign keys, a table inventory, the schema facts and how
+  to read the diagram.
 
 Both the PDF and the in-app screen come from one source:
 `docs/architecture/schema.json` -> `python scripts/generate_erd.py` ->
-`docs/architecture/erd.pdf`, `erd.svg` and `assets/data/erd-layout.json`.
+`docs/architecture/erd.pdf`, `erd.svg` and `assets/data/erd-layout.json`. The
+app replays the PDF's own drawing operations, so the two cannot drift.
 Regenerate after any migration and commit all three outputs. The app shows it
-under **Course requirements -> ERD deliverable -> Show me**, with a **Diagram**
-view (pinch/drag, fit button) and a **Tables** view that lists every column and
-relationship.
+under **Course requirements -> ERD deliverable -> Show me**, with a page
+selector (Map, Accounts, Rail, Journey Board, Moderation, Verification, All
+keys), a **Diagram** view (pinch/drag, fit button) and a **Tables** view that
+lists every column and relationship.
 
 ## R-09 video player fix
 
@@ -48,8 +62,9 @@ because the hosting document had no HTTP Referer (the guide page runs from
 page (`lib/features/board/media/provider_embed_html.dart`) with an `https` base
 URL (the project's public GitHub Pages origin) and
 `referrerpolicy="strict-origin"`, so the iframe request carries the origin as
-its Referer. The widget also shows a loading spinner and keeps an **Open in
-browser** fallback under the player.
+its Referer. The iframe is sandboxed without `allow-top-navigation`, the WebView
+refuses any navigation away from the wrapper, and the widget keeps an **Open in
+browser** fallback plus a one-line hint under the player.
 
 Verified in desktop Chromium: the same embed URL opened directly as a
 top-level document answered **Error 153**, while the wrapper page served from
@@ -57,7 +72,9 @@ an `http` origin loaded the player and reported the video title. **Not yet
 re-checked on the demo phone** - run one tap-to-play on the next signed build.
 
 The station guide keeps its bundled, licensed WebM clip, which needs no
-network and plays from the asset directory.
+network and plays from the asset directory. Links inside the guide page (the
+OSM attribution, the Wikimedia credit) open in the external browser instead of
+replacing the guide WebView.
 
 ## Nav icons
 
