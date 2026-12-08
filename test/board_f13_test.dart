@@ -421,6 +421,49 @@ void main() {
       expect(paginator.rows.map((p) => p.id), ['p1']);
       expect(paginator.seenCount, 1);
     });
+
+    test(
+      'loadFirst keeps the visible rows while the refresh is in flight',
+      () async {
+        Completer<List<Post>>? second;
+        int calls = 0;
+        final paginator = newPostPaginator(({required int limit, before}) {
+          calls++;
+          if (calls == 1) {
+            return Future<List<Post>>.value(<Post>[_post('p1', 5)]);
+          }
+          second = Completer<List<Post>>();
+          return second!.future;
+        });
+        await paginator.loadFirst();
+        expect(paginator.rows.map((p) => p.id), ['p1']);
+
+        // A resume/tab refresh must not blank the list: emptying it would
+        // unmount every card and throw away open comment sections and scroll.
+        final Future<void> pending = paginator.loadFirst();
+        expect(paginator.rows.map((p) => p.id), ['p1']);
+
+        second!.complete(<Post>[_post('p2', 1)]);
+        await pending;
+        expect(paginator.rows.map((p) => p.id), ['p2']);
+        expect(paginator.seenCount, 1);
+      },
+    );
+
+    test('a failed first-page refresh keeps the honest stale rows', () async {
+      int calls = 0;
+      final paginator = newPostPaginator(({required int limit, before}) async {
+        calls++;
+        if (calls == 1) {
+          return <Post>[_post('p1', 5)];
+        }
+        throw StateError('offline');
+      });
+      await paginator.loadFirst();
+      await paginator.loadFirst();
+      expect(paginator.status, CursorPaginatorStatus.error);
+      expect(paginator.rows.map((p) => p.id), ['p1']);
+    });
   });
 
   group('F13 reactions (server-persisted toggle, authoritative counts)', () {

@@ -76,7 +76,11 @@ class CursorPaginator<T> {
     cursor = null;
     hasMore = true;
     _seenIds.clear();
-    rows = List<T>.empty(growable: false);
+    // Do NOT blank `rows` here. A resume/tab-return refresh re-reads the
+    // newest page; emptying the list unmounts every card, which throws away
+    // its open comment section and scroll position. The page result replaces
+    // the rows on success, and a failed refresh keeps the honest stale rows
+    // (the feed renders its error banner over them).
     await _load(before: null, replace: true);
   }
 

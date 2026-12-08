@@ -108,11 +108,15 @@ does not replay what happened while the app was backgrounded. The shell now
 re-reads the newest board page on app resume and when the reader returns to
 the Board tab (10-second freshness window, single-flight). Reaction and rating
 counts get the same authoritative re-read, and an already-open comment thread
-re-reads its first page (silently, keeping the rows on screen). A post created
-from another account or on the public site therefore appears without a manual
-pull-to-refresh. Regression tests: `test/app/board_feed_freshness_test.dart`
-and the `resume freshness signal` group in
-`test/board/comment_section_test.dart`.
+re-reads its first page (silently, keeping the rows on screen). The refresh is
+stale-while-revalidate: the current rows stay mounted while the new page is in
+flight, so an open comment section stays expanded and a failed refresh shows
+its banner over the honest stale rows instead of blanking the feed. A post
+created from another account or on the public site therefore appears without a
+manual pull-to-refresh. Regression tests:
+`test/app/board_feed_freshness_test.dart`, the `resume freshness signal` group
+in `test/board/comment_section_test.dart`, and the refresh-keeps-rows tests in
+`test/board_f13_test.dart`.
 
 ## Booking honesty
 
