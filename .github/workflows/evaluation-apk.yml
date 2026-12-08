@@ -32,9 +32,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # Keystore lives outside the workspace and is deleted in an always-run
-      # step. The names are the ones android/app/build.gradle.kts reads.
-      RAILMATE_KEYSTORE_PATH: ${{ runner.temp }}/railmate-evaluation-keystore.jks
+      # The keystore path is written to $GITHUB_ENV by the decode step
+      # ($RUNNER_TEMP is only available inside steps). It lives outside the
+      # workspace and is deleted in an always-run step. The names are the ones
+      # android/app/build.gradle.kts reads.
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
@@ -240,9 +241,11 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          printf '%s' "$KS_B64" | base64 --decode > "$RAILMATE_KEYSTORE_PATH"
-          test -s "$RAILMATE_KEYSTORE_PATH" || { echo "::error::keystore decode produced an empty file"; exit 1; }
+          KS_PATH="$RUNNER_TEMP/railmate-evaluation-keystore.jks"
+          printf '%s' "$KS_B64" | base64 --decode > "$KS_PATH"
+          test -s "$KS_PATH" || { echo "::error::keystore decode produced an empty file"; exit 1; }
           {
+            echo "RAILMATE_KEYSTORE_PATH=$KS_PATH"
             echo "RAILMATE_KEYSTORE_PASSWORD=$KS_PASS"
             echo "RAILMATE_KEY_ALIAS=$KA"
             echo "RAILMATE_KEY_PASSWORD=$KP"
@@ -483,5 +486,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f "$RAILMATE_KEYSTORE_PATH" || true
+          rm -f "${RAILMATE_KEYSTORE_PATH:-}" || true
           echo "Keystore removed from the runner."
