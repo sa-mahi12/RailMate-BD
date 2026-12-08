@@ -1,0 +1,487 @@
+name: Evaluation — APK only
+
+# A deliberately small, manual workflow for an evaluated edit (for example
+# changing one colour in `lib/features/board/ratings/star_row.dart`). It builds
+# ONE signed universal release APK with the production application ID and the
+# existing release signing key, uploads it as an Actions artifact, and stops.
+# It never creates a release, tag, AAB or split APK, and it does not touch the
+# backend. The production release workflow is unchanged.
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Optional versionCode override (integer). Defaults to the next safe build."
+        required: false
+        type: string
+
+# Read-only by default. `actions: read` lets the version resolver read the
+# manifest artifact of the previous evaluation run. No write scope is needed:
+# this workflow publishes no release and mutates no repository state.
+permissions:
+  contents: read
+  actions: read
+
+# Serialize dispatches so two runs cannot pick the same next versionCode.
+concurrency:
+  group: evaluation-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evaluation-apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Keystore lives outside the workspace and is deleted in an always-run
+      # step. The names are the ones android/app/build.gradle.kts reads.
+      RAILMATE_KEYSTORE_PATH: ${{ runner.temp }}/railmate-evaluation-keystore.jks
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure only main is built
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = main
+          test "$(git branch --show-current)" = main
+
+      - name: Refuse to run if signing secrets are absent
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "$KS_B64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KS_PASS" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KA" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$KP" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required signing secrets:$missing"
+            echo "Add them under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "All four signing secrets are present (values are never printed)."
+
+      - name: Resolve and validate Supabase client configuration
+        id: supabase
+        shell: bash
+        env:
+          URL_VAR: ${{ vars.SUPABASE_URL }}
+          ANON_VAR: ${{ vars.SUPABASE_ANON_KEY }}
+          PUBLISHABLE_VAR: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          # Mirror AppConfig precedence: SUPABASE_ANON_KEY first, then
+          # SUPABASE_PUBLISHABLE_KEY. Only a client (publishable/anon) key is
+          # allowed; a secret/service-role key is refused without echoing it.
+          url="${URL_VAR%/}"
+          if [ -z "$url" ]; then
+            echo "::error::Missing repository variable SUPABASE_URL."
+            exit 1
+          fi
+          if ! printf '%s' "$url" | grep -Eq '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?\.supabase\.co$'; then
+            echo "::error::SUPABASE_URL is not a plain https://<ref>.supabase.co project URL."
+            exit 1
+          fi
+
+          key="${ANON_VAR:-}"
+          key_name="SUPABASE_ANON_KEY"
+          if [ -z "$key" ]; then
+            key="${PUBLISHABLE_VAR:-}"
+            key_name="SUPABASE_PUBLISHABLE_KEY"
+          fi
+          if [ -z "$key" ]; then
+            echo "::error::Need a usable client key in repository variable SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEY."
+            echo "Neither variable is set."
+            exit 1
+          fi
+
+          # Classify the key by shape. Secrets are rejected before any build.
+          case "$key" in
+            sb_secret_*)
+              echo "::error::$key_name holds a privileged Supabase secret key."
+              echo "Use the publishable (anon) key only; secret keys must never reach the app."
+              exit 1
+              ;;
+            sb_publishable_*)
+              verdict="publishable"
+              ;;
+            *.*.*)
+              # Legacy JWT: decode the payload and accept only role=anon.
+              payload_b64="$(printf '%s' "$key" | cut -d. -f2 | tr '_-' '/+')"
+              case $(( ${#payload_b64} % 4 )) in
+                2) payload_b64="${payload_b64}==" ;;
+                3) payload_b64="${payload_b64}=" ;;
+              esac
+              role="$(printf '%s' "$payload_b64" | base64 --decode 2>/dev/null \
+                | jq -r '.role // empty' 2>/dev/null || true)"
+              if [ "$role" = "anon" ]; then
+                verdict="legacy anon JWT"
+              elif [ "$role" = "service_role" ]; then
+                echo "::error::$key_name is a service-role key; only a publishable/anon key may be embedded."
+                exit 1
+              else
+                echo "::error::$key_name has an unrecognised JWT role; refusing to embed it."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::$key_name is not a recognised Supabase publishable/anon key."
+              exit 1
+              ;;
+          esac
+          echo "Client key accepted from $key_name ($verdict)."
+
+          host="${url#https://}"
+          echo "::add-mask::$key"
+          echo "SUPABASE_HOST=$host" >> "$GITHUB_ENV"
+          echo "SUPABASE_KEY_NAME=$key_name" >> "$GITHUB_ENV"
+          # Export the exact defines the app reads. Both alias names are
+          # written (empty when unset) so `flutter build` always receives the
+          # same three names AppConfig supports.
+          {
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_ANON_KEY=${ANON_VAR:-}"
+            echo "SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_VAR:-}"
+          } >> "$GITHUB_ENV"
+          # A separate variable keeps the chosen key out of path/name logic.
+          echo "SUPABASE_CLIENT_KEY=$key" >> "$GITHUB_ENV"
+          echo "supabase=validated" >> "$GITHUB_OUTPUT"
+          echo "key_name=$key_name" >> "$GITHUB_OUTPUT"
+          echo "Project host and $key_name validated."
+
+      - name: Resolve safe version code
+        id: version
+        shell: bash
+        env:
+          OVERRIDE: ${{ inputs.build_number }}
+          RUN_ID: ${{ github.run_id }}
+          MAX_CODE: "2100000000"
+        run: |
+          set -euo pipefail
+          # Version provenance comes from real build records, not from tags or
+          # pubspec text alone:
+          #   * pubspec build number (the source of truth for normal builds),
+          #   * every published release tag v*+N (real shipped versionCodes),
+          #   * the manifest artifact of the newest successful evaluation run.
+          pub_code="$(sed -nE 's/^version:[[:space:]]*[^+]+[+]([0-9]+)[[:space:]]*$/\1/p' pubspec.yaml | head -1)"
+          pub_code="${pub_code:-0}"
+
+          rel_code=0
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            n="$(printf '%s' "$tag" | sed -nE 's/.*\+([0-9]+)$/\1/p')"
+            [ -n "$n" ] || continue
+            if [ "$n" -gt "$rel_code" ]; then rel_code="$n"; fi
+          done < <(gh release list --limit 100 --json tagName --jq '.[].tagName' 2>/dev/null || true)
+
+          eval_code=0
+          prev_run="$(gh run list --workflow=evaluation-apk.yml --branch main --status success \
+            --limit 20 --json databaseId --jq '.[].databaseId' 2>/dev/null \
+            | grep -vx "${RUN_ID}" | head -1 || true)"
+          if [ -n "${prev_run:-}" ]; then
+            tmp="$(mktemp -d)"
+            if gh run download "$prev_run" -n RailMate-Evaluation-Manifest -D "$tmp" >/dev/null 2>&1; then
+              manifest="$(find "$tmp" -name 'evaluation-manifest.json' -print -quit)"
+              if [ -n "$manifest" ]; then
+                eval_code="$(jq -r '.versionCode // 0' "$manifest")"
+              fi
+            fi
+            rm -rf "$tmp"
+          fi
+
+          base="$pub_code"
+          if [ "$rel_code" -gt "$base" ]; then base="$rel_code"; fi
+          if [ "$eval_code" -gt "$base" ]; then base="$eval_code"; fi
+
+          if [ -n "${OVERRIDE:-}" ]; then
+            case "$OVERRIDE" in
+              *[!0-9]*|'')
+                echo "::error::build_number must be a positive integer (got a non-numeric value)."
+                exit 1
+                ;;
+            esac
+            code=$((10#$OVERRIDE))
+            if [ "$code" -lt "$base" ]; then
+              echo "::error::build_number $code is lower than the newest known build ($base)."
+              echo "A lower versionCode cannot update the installed app; pick $((base + 1)) or higher."
+              exit 1
+            fi
+          else
+            code=$((base + 1))
+          fi
+
+          if [ "$code" -gt "$MAX_CODE" ]; then
+            echo "::error::build_number $code exceeds the Android versionCode limit ($MAX_CODE)."
+            exit 1
+          fi
+
+          name="$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/^version:[[:space:]]*//' | sed 's/+.*//')"
+          name="${name:-1.0.0}"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "provenance=pubspec=$pub_code release=$rel_code evaluation=$eval_code" >> "$GITHUB_OUTPUT"
+          echo "Resolved versionName=$name versionCode=$code (pubspec $pub_code, release $rel_code, previous evaluation $eval_code)."
+
+      - name: Decode signing keystore (runner-local only)
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$KS_B64" | base64 --decode > "$RAILMATE_KEYSTORE_PATH"
+          test -s "$RAILMATE_KEYSTORE_PATH" || { echo "::error::keystore decode produced an empty file"; exit 1; }
+          {
+            echo "RAILMATE_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "RAILMATE_KEY_ALIAS=$KA"
+            echo "RAILMATE_KEY_PASSWORD=$KP"
+          } >> "$GITHUB_ENV"
+          echo "Keystore decoded to a runner-local path."
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Focused tests (R-07 star rating + board engagement)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The evaluated edit is visual; run the tests that own the rating
+          # widget's callbacks, validation and realtime behaviour. The full
+          # suite stays in flutter-ci.yml.
+          flutter test \
+            test/board/rating_realtime_test.dart \
+            test/board/post_engagement_realtime_test.dart \
+            test/board_f13_test.dart
+
+      - name: Build one signed universal release APK
+        shell: bash
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          set -euo pipefail
+          # Exactly one artifact: universal release APK. No AAB, no split APKs.
+          flutter build apk --release --build-number "$CODE" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY:-}"
+
+      - name: Verify package, version, signing and embedded backend config
+        shell: bash
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          test -f "$APK"
+
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT="$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -1 || true)"
+          APKSIGNER="${BT}apksigner"
+          if [ -x "${BT}aapt" ]; then
+            AAPT="${BT}aapt"
+          else
+            AAPT="${BT}aapt2"
+          fi
+          test -x "$APKSIGNER" || { echo "::error::apksigner not found under the Android SDK"; exit 1; }
+          test -x "$AAPT" || { echo "::error::aapt/aapt2 not found under the Android SDK"; exit 1; }
+
+          badging="$("$AAPT" dump badging "$APK")"
+          pkg="$(printf '%s\n' "$badging" | sed -nE "s/^package: name='([^']+)'.*/\1/p" | head -1)"
+          vc="$(printf '%s\n' "$badging" | sed -nE "s/.*versionCode='([0-9]+)'.*/\1/p" | head -1)"
+          vn="$(printf '%s\n' "$badging" | sed -nE "s/.*versionName='([^']+)'.*/\1/p" | head -1)"
+          if [ "$pkg" != "bd.railmate.railmate_bd" ]; then
+            echo "::error::Unexpected package id '$pkg'; must update the installed app in place."
+            exit 1
+          fi
+          if [ "$vc" != "$CODE" ]; then
+            echo "::error::APK versionCode '$vc' does not match resolved '$CODE'."
+            exit 1
+          fi
+          echo "Package: $pkg  versionName: $vn  versionCode: $vc"
+
+          # Signing identity must match a known-good published APK, not just
+          # "some key". Download the newest release asset and compare the
+          # certificate digest.
+          ref_tag="$(gh release list --limit 20 --json tagName,publishedAt \
+            --jq 'sort_by(.publishedAt) | reverse | .[].tagName' | head -1)"
+          if [ -z "$ref_tag" ]; then
+            echo "::error::No published release found to compare the signing certificate against."
+            exit 1
+          fi
+          ref_asset="$(gh release view "$ref_tag" --json assets \
+            --jq '[.assets[].name | select(endswith(".apk"))] | (map(select(test("arm64"))) + .) | first // empty')"
+          if [ -z "$ref_asset" ]; then
+            echo "::error::Release $ref_tag has no APK asset to compare against."
+            exit 1
+          fi
+          refdir="$(mktemp -d)"
+          gh release download "$ref_tag" -p "$ref_asset" -D "$refdir"
+          refapk="$(find "$refdir" -name '*.apk' -print -quit)"
+          test -n "$refapk" || { echo "::error::Could not download $ref_asset"; exit 1; }
+
+          digest_of() { "$APKSIGNER" verify --print-certs "$1" | sed -nE 's/^Signer #1 certificate SHA-256 digest: ([0-9a-f]+)$/\1/p' | head -1; }
+          ref_digest="$(digest_of "$refapk")"
+          new_digest="$(digest_of "$APK")"
+          test -n "$ref_digest" || { echo "::error::Could not read the published APK signing certificate."; exit 1; }
+          if [ "$ref_digest" != "$new_digest" ]; then
+            echo "::error::Signing certificate does not match the published release APK."
+            echo "Published: $ref_digest"
+            echo "Built:     $new_digest"
+            exit 1
+          fi
+          rm -rf "$refdir"
+          echo "Signing certificate matches release $ref_tag (SHA-256 $new_digest)."
+
+          # Decompressed snapshot check: the project host and the client key
+          # must be compiled into libapp.so, and no privileged key marker may
+          # be. Values are never printed.
+          verifydir="$(mktemp -d)"
+          unzip -p "$APK" lib/arm64-v8a/libapp.so > "$verifydir/libapp.so" || true
+          test -s "$verifydir/libapp.so" || { echo "::error::libapp.so missing from the APK"; exit 1; }
+          if ! grep -aqF "$SUPABASE_HOST" "$verifydir/libapp.so"; then
+            echo "::error::Supabase host is NOT embedded; the app would boot to the setup-error screen."
+            exit 1
+          fi
+          if ! grep -aqF "$SUPABASE_CLIENT_KEY" "$verifydir/libapp.so"; then
+            echo "::error::$SUPABASE_KEY_NAME is NOT embedded in the APK."
+            exit 1
+          fi
+          if grep -aqF 'sb_secret_' "$verifydir/libapp.so"; then
+            echo "::error::A privileged Supabase secret key marker is embedded in the APK."
+            exit 1
+          fi
+          rm -rf "$verifydir"
+          echo "Backend config embedded: project host present, $SUPABASE_KEY_NAME present, no secret-key marker."
+          echo "APK_VERIFIED=true" >> "$GITHUB_ENV"
+
+      - name: Stage, hash and record provenance
+        id: stage
+        shell: bash
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+          BASE: ${{ steps.version.outputs.base }}
+          PROVENANCE: ${{ steps.version.outputs.provenance }}
+        run: |
+          set -euo pipefail
+          OUT=dist
+          mkdir -p "$OUT"
+          APK_NAME="RailMate-BD-Evaluation-${CODE}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$OUT/$APK_NAME"
+          sha256="$(sha256sum "$OUT/$APK_NAME" | awk '{print $1}')"
+          printf '%s  %s\n' "$sha256" "$APK_NAME" > "$OUT/SHA256SUMS.txt"
+          cat > "$OUT/evaluation-manifest.json" <<JSON
+          {
+            "kind": "evaluation-apk",
+            "label": "EVALUATION BUILD - not a production release",
+            "appName": "RailMate BD",
+            "package": "bd.railmate.railmate_bd",
+            "versionName": "${NAME}",
+            "versionCode": ${CODE},
+            "previousKnownBuild": ${BASE},
+            "source": "${PROVENANCE}",
+            "commit": "${GITHUB_SHA}",
+            "runId": "${GITHUB_RUN_ID}",
+            "sha256": "${sha256}"
+          }
+          JSON
+          echo "apk=$OUT/$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "Staged $APK_NAME ($sha256)"
+
+      - name: Upload the installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RailMate-Evaluation-APK
+          path: dist/RailMate-BD-Evaluation-${{ steps.version.outputs.code }}.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload checksum and provenance manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: RailMate-Evaluation-Manifest
+          path: |
+            dist/evaluation-manifest.json
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Run summary
+        shell: bash
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+          BASE: ${{ steps.version.outputs.base }}
+          SHA: ${{ steps.stage.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Evaluation build — APK only"
+            echo
+            echo "- **Version:** ${NAME}+${CODE} (versionCode ${CODE}; previous known build ${BASE})"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Workflow run:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- **Artifact:** \`RailMate-Evaluation-APK\` → \`RailMate-BD-Evaluation-${CODE}.apk\`"
+            echo "- **SHA-256:** \`${SHA}\`"
+            echo
+            echo "### Checks"
+            echo "- Signed with the existing release key; certificate matches the newest published release APK."
+            echo "- Package \`bd.railmate.railmate_bd\`; versionCode ${CODE}."
+            echo "- Compiled Supabase host and client key confirmed inside \`libapp.so\`; no secret-key marker."
+            echo "- Interactive boot, sign-in and install-update are **not** executed by CI (no device/emulator here); verify them on the phone."
+            echo
+            echo "### Install"
+            echo "1. Download the \`RailMate-Evaluation-APK\` artifact from this run and extract the APK."
+            echo "2. Open the APK on the phone and install/update over the current app (same signing key, higher versionCode — data is kept)."
+            echo "3. Board → open a post → tap the stars."
+            echo
+            echo "This is an **evaluation build**, not a production release. It creates no tag or release."
+            echo "When a normal release follows, its \`build_number\` must be **higher than ${CODE}** so the installed app can update."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove keystore from the runner
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RAILMATE_KEYSTORE_PATH" || true
+          echo "Keystore removed from the runner."
