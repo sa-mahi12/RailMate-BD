@@ -58,7 +58,7 @@ AAB, release or credential entry is involved.
   split APKs.
 - Verifies the package id, versionCode, that the certificate SHA-256 matches the
   newest published release APK, and that the Supabase host plus the client key
-  are compiled into `libapp.so` (with no secret-key marker). It does not print
+  are compiled into `libapp.so` (with no secret-key value). It does not print
   the key or the URL's credentials.
 - Uploads `RailMate-BD-Evaluation-<n>.apk` as the artifact
   **RailMate-Evaluation-APK**, plus a small checksum/provenance artifact

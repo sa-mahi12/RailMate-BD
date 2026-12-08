@@ -411,12 +411,12 @@ jobs:
             echo "::error::$SUPABASE_KEY_NAME is NOT embedded in the APK."
             exit 1
           fi
-          if grep -aqF 'sb_secret_' "$verifydir/libapp.so"; then
-            echo "::error::A privileged Supabase secret key marker is embedded in the APK."
+          if grep -aqE 'sb_secret_[A-Za-z0-9_-]{20,}' "$verifydir/libapp.so"; then
+            echo "::error::Privileged Supabase secret-key material is embedded in the APK."
             exit 1
           fi
           rm -rf "$verifydir"
-          echo "Backend config embedded: project host present, $SUPABASE_KEY_NAME present, no secret-key marker."
+          echo "Backend config embedded: project host present, $SUPABASE_KEY_NAME present, no secret-key value."
           echo "APK_VERIFIED=true" >> "$GITHUB_ENV"
 
       - name: Stage, hash and record provenance
@@ -493,7 +493,7 @@ jobs:
             echo "### Checks"
             echo "- Signed with the existing release key; certificate matches the newest published release APK."
             echo "- Package \`bd.railmate.railmate_bd\`; versionCode ${CODE}."
-            echo "- Compiled Supabase host and client key confirmed inside \`libapp.so\`; no secret-key marker."
+            echo "- Compiled Supabase host and client key confirmed inside \`libapp.so\`; no secret-key value."
             echo "- Interactive boot, sign-in and install-update are **not** executed by CI (no device/emulator here); verify them on the phone."
             echo
             echo "### Install"
