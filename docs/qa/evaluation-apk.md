@@ -66,22 +66,31 @@ AAB, release or credential entry is involved.
 
 ## Version numbers
 
-The default versionCode is:
+The workflow first picks a plain build number:
 
 ```
-max(pubspec build number, highest release tag v*+N, previous evaluation build) + 1
+max(pubspec build number, highest release tag v*+N, previous evaluation build number) + 1
 ```
 
-The previous evaluation build is read from the `RailMate-Evaluation-Manifest`
+The previous build number is read from the `RailMate-Evaluation-Manifest`
 artifact of the newest successful evaluation run, so repeated dispatches keep
-increasing instead of colliding. A `build_number` override must be an integer,
-at least the newest known build, and at most `2100000000`; otherwise the run
-fails before building.
+increasing instead of colliding. A `build_number` override must be an integer
+strictly higher than the newest known build and at most `2099997000`; otherwise
+the run fails before building.
+
+The APK's `versionCode` is `3000 + build_number`. That offset is deliberate:
+the published release workflow also builds split APKs, where Flutter sets
+`versionCode = 1000 x ABI + build` (build 33 arm64 = 2033, build 34 arm64 =
+2034). A universal APK with the plain number (35, 36, …) would be a *downgrade*
+on that phone and Android would reject it with
+`INSTALL_FAILED_VERSION_DOWNGRADE`. `3000 + build_number` always out-ranks an
+installed split build, so the exercise APK installs over the current app and
+keeps its data.
 
 Because evaluation builds publish no tags, the next **normal release** must use
-a `build_number` higher than the evaluation's versionCode, or the installed app
-will not be able to update to it. The run summary prints the exact number to
-beat.
+a `build_number` higher than the evaluation's versionCode (for example 3037
+after evaluation versionCode 3036), or the installed app will not be able to
+update to it. The run summary prints the exact number to beat.
 
 ## What CI cannot prove
 

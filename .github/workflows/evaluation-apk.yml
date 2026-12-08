@@ -164,14 +164,20 @@ jobs:
           OVERRIDE: ${{ inputs.build_number }}
           RUN_ID: ${{ github.run_id }}
           MAX_CODE: "2100000000"
+          # Flutter adds 1000 x ABI index to split APK versionCodes
+          # (armeabi-v7a 1, arm64-v8a 2, x86_64 3). The universal evaluation
+          # APK must out-rank every split build already installed on the phone
+          # (build 33 arm64 = 2033, build 34 arm64 = 2034), otherwise Android
+          # rejects the in-place update as INSTALL_FAILED_VERSION_DOWNGRADE.
+          ABI_CODE_BASE: "3000"
         run: |
           set -euo pipefail
           # Version provenance comes from real build records, not from tags or
           # pubspec text alone:
           #   * pubspec build number (the source of truth for normal builds),
-          #   * every published release tag v*+N (real shipped versionCodes),
+          #   * every published release tag v*+N (real shipped build numbers),
           #   * the manifest artifact of the newest successful evaluation run.
-          pub_code="$(sed -nE 's/^version:[[:space:]]*[^+]+[+]([0-9]+)[[:space:]]*$/\1/p' pubspec.yaml | head -1)"
+          pub_code="$(sed -nE 's/^version:[[:space:]]*[^+]+[+]([0-9]+)[[:space:]]*$/\1/p' pubspec.yaml | sed -n '1p')"
           pub_code="${pub_code:-0}"
 
           rel_code=0
@@ -185,21 +191,27 @@ jobs:
           eval_code=0
           prev_run="$(gh run list --workflow=evaluation-apk.yml --branch main --status success \
             --limit 20 --json databaseId --jq '.[].databaseId' 2>/dev/null \
-            | grep -vx "${RUN_ID}" | head -1 || true)"
+            | grep -vx "${RUN_ID}" | sed -n '1p' || true)"
           if [ -n "${prev_run:-}" ]; then
             tmp="$(mktemp -d)"
             if gh run download "$prev_run" -n RailMate-Evaluation-Manifest -D "$tmp" >/dev/null 2>&1; then
               manifest="$(find "$tmp" -name 'evaluation-manifest.json' -print -quit)"
               if [ -n "$manifest" ]; then
-                eval_code="$(jq -r '.versionCode // 0' "$manifest")"
+                eval_code="$(jq -r '.versionCode // 0' "$manifest" 2>/dev/null || echo 0)"
               fi
             fi
             rm -rf "$tmp"
           fi
+          # The manifest stores the final (ABI-offset) code; map it back to the
+          # plain build-number space this workflow accepts as an override.
+          eval_plain="$eval_code"
+          if [ "$eval_code" -ge "$((ABI_CODE_BASE + 1))" ]; then
+            eval_plain="$((eval_code - ABI_CODE_BASE))"
+          fi
 
           base="$pub_code"
           if [ "$rel_code" -gt "$base" ]; then base="$rel_code"; fi
-          if [ "$eval_code" -gt "$base" ]; then base="$eval_code"; fi
+          if [ "$eval_plain" -gt "$base" ]; then base="$eval_plain"; fi
 
           if [ -n "${OVERRIDE:-}" ]; then
             case "$OVERRIDE" in
@@ -208,28 +220,31 @@ jobs:
                 exit 1
                 ;;
             esac
-            code=$((10#$OVERRIDE))
-            if [ "$code" -lt "$base" ]; then
-              echo "::error::build_number $code is lower than the newest known build ($base)."
-              echo "A lower versionCode cannot update the installed app; pick $((base + 1)) or higher."
+            plain=$((10#$OVERRIDE))
+            if [ "$plain" -le "$base" ]; then
+              echo "::error::build_number $plain is not higher than the newest known build ($base)."
+              echo "A non-increasing build number cannot update the installed app; pick $((base + 1)) or higher."
               exit 1
             fi
           else
-            code=$((base + 1))
+            plain=$((base + 1))
           fi
 
+          code=$((ABI_CODE_BASE + plain))
           if [ "$code" -gt "$MAX_CODE" ]; then
-            echo "::error::build_number $code exceeds the Android versionCode limit ($MAX_CODE)."
+            echo "::error::versionCode $code exceeds the Android versionCode limit ($MAX_CODE)."
             exit 1
           fi
 
-          name="$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/^version:[[:space:]]*//' | sed 's/+.*//')"
+          name="$(grep -E '^version:' pubspec.yaml | sed -n '1p' | sed -E 's/^version:[[:space:]]*//' | sed 's/+.*//')"
           name="${name:-1.0.0}"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "plain=$plain" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "provenance=pubspec=$pub_code release=$rel_code evaluation=$eval_code" >> "$GITHUB_OUTPUT"
-          echo "Resolved versionName=$name versionCode=$code (pubspec $pub_code, release $rel_code, previous evaluation $eval_code)."
+          echo "Resolved versionName=$name build_number=$plain versionCode=$code (pubspec $pub_code, release $rel_code, previous evaluation $eval_code)."
+          echo "versionCode $code out-ranks split release APKs (max 1000xABI + $base)."
 
       - name: Decode signing keystore (runner-local only)
         shell: bash
@@ -424,6 +439,7 @@ jobs:
         shell: bash
         env:
           CODE: ${{ steps.version.outputs.code }}
+          PLAIN: ${{ steps.version.outputs.plain }}
           NAME: ${{ steps.version.outputs.name }}
           BASE: ${{ steps.version.outputs.base }}
           PROVENANCE: ${{ steps.version.outputs.provenance }}
@@ -442,6 +458,7 @@ jobs:
             "appName": "RailMate BD",
             "package": "bd.railmate.railmate_bd",
             "versionName": "${NAME}",
+            "buildNumber": ${PLAIN},
             "versionCode": ${CODE},
             "previousKnownBuild": ${BASE},
             "source": "${PROVENANCE}",
@@ -476,6 +493,7 @@ jobs:
         shell: bash
         env:
           CODE: ${{ steps.version.outputs.code }}
+          PLAIN: ${{ steps.version.outputs.plain }}
           NAME: ${{ steps.version.outputs.name }}
           BASE: ${{ steps.version.outputs.base }}
           SHA: ${{ steps.stage.outputs.sha256 }}
@@ -484,7 +502,8 @@ jobs:
           {
             echo "## Evaluation build — APK only"
             echo
-            echo "- **Version:** ${NAME}+${CODE} (versionCode ${CODE}; previous known build ${BASE})"
+            echo "- **Version:** ${NAME} (build number ${PLAIN}, versionCode ${CODE})"
+            echo "- **Previous known build:** ${BASE}"
             echo "- **Commit:** \`${GITHUB_SHA}\`"
             echo "- **Workflow run:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo "- **Artifact:** \`RailMate-Evaluation-APK\` → \`RailMate-BD-Evaluation-${CODE}.apk\`"
@@ -496,9 +515,14 @@ jobs:
             echo "- Compiled Supabase host and client key confirmed inside \`libapp.so\`; no secret-key value."
             echo "- Interactive boot, sign-in and install-update are **not** executed by CI (no device/emulator here); verify them on the phone."
             echo
+            echo "### Why versionCode ${CODE} and not ${PLAIN}"
+            echo "Flutter adds \`1000 x ABI\` to split APK versionCodes (build 33 arm64 = 2033, build 34 arm64 = 2034)."
+            echo "This single universal APK therefore uses \`3000 + ${PLAIN}\` so it always out-ranks an installed split build"
+            echo "and Android accepts the in-place update instead of \`INSTALL_FAILED_VERSION_DOWNGRADE\`."
+            echo
             echo "### Install"
             echo "1. Download the \`RailMate-Evaluation-APK\` artifact from this run and extract the APK."
-            echo "2. Open the APK on the phone and install/update over the current app (same signing key, higher versionCode — data is kept)."
+            echo "2. Open the APK on the phone and install/update over the current app (same application id, same signing key, higher versionCode — data is kept)."
             echo "3. Board → open a post → tap the stars."
             echo
             echo "This is an **evaluation build**, not a production release. It creates no tag or release."
