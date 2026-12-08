@@ -361,10 +361,27 @@ jobs:
           refapk="$(find "$refdir" -name '*.apk' -print -quit)"
           test -n "$refapk" || { echo "::error::Could not download $ref_asset"; exit 1; }
 
-          digest_of() { "$APKSIGNER" verify --print-certs "$1" | sed -nE 's/^Signer #1 certificate SHA-256 digest: ([0-9a-f]+)$/\1/p' | head -1; }
+          # Certificate digests are public identifiers, never secrets. Extract
+          # them tolerantly (any build-tools wording/whitespace/case) and print
+          # the raw apksigner output on failure so a format change is obvious
+          # instead of a silent empty string.
+          digest_of() {
+            "$APKSIGNER" verify --print-certs "$1" 2>&1 \
+              | tr -d '\r' \
+              | awk '/certificate SHA-256 digest/ { sub(/.*digest:[[:space:]]*/, ""); print tolower($0); exit }'
+          }
+          echo "apksigner version: $("$APKSIGNER" version 2>&1 | head -1)"
+          echo "Reference asset: $ref_asset"; ls -l "$refdir"
           ref_digest="$(digest_of "$refapk")"
           new_digest="$(digest_of "$APK")"
-          test -n "$ref_digest" || { echo "::error::Could not read the published APK signing certificate."; exit 1; }
+          if [ -z "$ref_digest" ] || [ -z "$new_digest" ]; then
+            echo "::error::Could not read a signing certificate digest."
+            echo "--- apksigner output for the published APK ---"
+            "$APKSIGNER" verify --print-certs "$refapk" 2>&1 || true
+            echo "--- apksigner output for the built APK ---"
+            "$APKSIGNER" verify --print-certs "$APK" 2>&1 || true
+            exit 1
+          fi
           if [ "$ref_digest" != "$new_digest" ]; then
             echo "::error::Signing certificate does not match the published release APK."
             echo "Published: $ref_digest"
